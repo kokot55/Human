@@ -6,7 +6,7 @@ Nativní Android aplikace pro českého offline hlasového asistenta.
 
 - Java UI + Kotlin bridge pro lokální inference.
 - llama.cpp přes Android AAR `dev.ffmpegkit-maintained:llama-android:0.1.1`.
-- GGUF model se vybírá přes Android Storage Access Framework; při první otázce se zkopíruje do soukromého úložiště aplikace.
+- GGUF model se vybírá přes Android Storage Access Framework; při první otázce se zkopíruje do soukromého úložiště aplikace. Importní limit je 2 GB a před kopírováním se kontroluje volné místo s rezervou 256 MB.
 - Inference běží lokálně na CPU, ARM64, bez GPU/CUDA a bez síťového API.
 - Nastavení inference: kontext 1024 tokenů, 2 CPU vlákna, max. 160 generovaných tokenů.
 - Český systémový prompt; odpověď se zobrazí a předá Android TTS, pokud je dostupný offline český hlas.
@@ -15,7 +15,7 @@ Nativní Android aplikace pro českého offline hlasového asistenta.
 
 ## Doporučený model pro slabší telefon
 
-Začni s **Qwen2.5-0.5B-Instruct GGUF**, kvantizace Q4 (např. Q4_K_M). Model není součástí APK; uživatel ho musí získat samostatně a vybrat v aplikaci. Vzhledem k omezené RAM cílového telefonu nezačínej s 2B/3B modely. I malý model může být pomalý nebo může Android ukončit proces kvůli nedostatku paměti.
+Začni s **Qwen2.5-0.5B-Instruct GGUF**, kvantizace Q4 (např. Q4_K_M). Model není součástí APK; uživatel ho musí získat samostatně a vybrat v aplikaci. FP16 soubor o velikosti 1,17 GB se nyní vejde do importního limitu, ale není doporučený pro telefon s omezenou RAM: načtení může selhat nebo Android může proces ukončit. Vzhledem k omezené RAM cílového telefonu nezačínej s 2B/3B modely.
 
 Oficiální repozitář modelu: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF
 
