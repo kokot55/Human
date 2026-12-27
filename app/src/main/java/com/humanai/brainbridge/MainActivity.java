@@ -161,10 +161,10 @@ public class MainActivity extends Activity {
         panel("Náhradní ovládání","Použijte tlačítko push-to-talk v aplikaci, pokud tlačítko sluchátek Android nepředá jako standardní media key.");
     }
     private void historyPage(){
-        heading("Historie","Lokální záznamy této relace.");
-        if(history.isEmpty())panel("Zatím prázdné","Trvalé ukládání historie není implementováno.");
+        heading("Historie","Záznamy jsou uloženy pouze v soukromém úložišti aplikace.");
+        if(history.isEmpty())panel("Zatím prázdné","Po dokončení přepisu se zde objeví místní záznam.");
         else for(String s:history)panel("Záznam",s);
-        action("Smazat historii",()->{history.clear();transcript="";reply="";show("Historie");});
+        action("Smazat historii",()->{history.clear();saveHistory();transcript="";reply="";show("Historie");});
     }
     private void settingsPage(){
         heading("Nastavení","Soukromí a lokální model");
