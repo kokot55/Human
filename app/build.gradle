@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
 
 android {
     namespace 'com.humanai.brainbridge'
@@ -7,12 +10,15 @@ android {
         applicationId 'com.humanai.brainbridge'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0.0'
-        testInstrumentationRunner 'android.test.runner.AndroidJUnitRunner'
+        versionCode 2
+        versionName '1.1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk { abiFilters 'arm64-v8a' }
     }
 }
 
 dependencies {
+    implementation 'dev.ffmpegkit-maintained:llama-android:0.1.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     testImplementation 'junit:junit:4.13.2'
 }
