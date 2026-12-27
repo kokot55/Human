@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady=false;
     private String page="Rozhovor", state="Připraveno", transcript="", reply="";
     private final ArrayList<String> history=new ArrayList<>();
+    private EditText messageInput;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -120,6 +121,21 @@ public class MainActivity extends Activity {
                     return true;
             }
         });
+        LinearLayout composer=new LinearLayout(this);
+        composer.setOrientation(LinearLayout.VERTICAL);
+        composer.setPadding(0,dp(12),0,dp(8));
+        messageInput=new EditText(this);
+        messageInput.setSingleLine(false);
+        messageInput.setMinLines(2);
+        messageInput.setTextColor(WHITE);
+        messageInput.setHintTextColor(MUTED);
+        messageInput.setHint("Napiš zprávu pro lokální Qwen…");
+        messageInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        composer.addView(messageInput,new LinearLayout.LayoutParams(-1,-2));
+        Button send=button("Odeslat do lokální AI");
+        composer.addView(send,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(composer);
+        send.setOnClickListener(v->sendTypedMessage());
         action("Zastavit poslech / řeč",()->stopAudio());
         panel("Přepis",transcript.isEmpty()?"Zatím žádný přepis.":transcript);
         panel("Odpověď",reply.isEmpty()?"Vyber GGUF model v Nastavení a potom použij hlasové tlačítko.":reply);
@@ -173,6 +189,17 @@ public class MainActivity extends Activity {
         out.append("Poslední zpráva uživatele: ").append(latest).append("\n");
         out.append("Odpověz na poslední zprávu uživatele.");
         return out.toString();
+    }
+    private void sendTypedMessage(){
+        if(messageInput==null)return;
+        String value=messageInput.getText().toString().trim();
+        if(value.isEmpty())return;
+        transcript=value;
+        addHistory("Já: "+value);
+        messageInput.setText("");
+        state="Zpráva předána lokálnímu modelu…";
+        show("Rozhovor");
+        runLocalModel(value);
     }
     private void runLocalModel(String prompt){
         String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
