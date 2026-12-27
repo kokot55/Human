@@ -6,14 +6,19 @@ workflows:
     environment:
       vars:
         PACKAGE_NAME: com.humanai.brainbridge
+      java: 17
     scripts:
-      - name: Check Java and Gradle
+      - name: Verify Java and generate Gradle Wrapper
         script: |
+          set -eux
           java -version
           gradle --version
+          gradle --no-daemon wrapper --gradle-version 8.11.1 --distribution-type bin
+          chmod +x gradlew
       - name: Run unit tests and assemble debug APK
         script: |
-          gradle --no-daemon clean test assembleDebug
+          set -eux
+          ./gradlew --no-daemon --stacktrace clean test assembleDebug
     artifacts:
       - app/build/outputs/**/*.apk
       - app/build/reports/tests/**/*.html
