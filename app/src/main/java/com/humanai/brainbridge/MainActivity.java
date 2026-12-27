@@ -235,6 +235,12 @@ public class MainActivity extends Activity {
         String model=getSharedPreferences(PREFS,0).getString("ollama_model","qwen2.5:0.5b");
         String mode=getSharedPreferences(PREFS,0).getString("ai_mode","ollama");
         state=mode.equals("ollama")?"Offline Ollama zpracovává zprávu…":"Lokální GGUF zpracovává zprávu…";
+        if(mode.equals("online")){
+            reply="Online ChatGPT zatím není autorizované ani připojené. Zpráva nebyla odeslána. Přepni na OFFLINE Ollama, nebo nejprve dokončíme online přihlášení/relay.";
+            state="Online režim čeká na autorizaci.";
+            show("Rozhovor");
+            return;
+        }
         if(mode.equals("ollama")){
             OllamaBridge.generate(url,model,recentConversationPrompt(prompt),(result,error)->{
                 if(isFinishing()||isDestroyed())return;
