@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
                 public void onResults(Bundle b){
                     ArrayList<String> r=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     transcript=r==null||r.isEmpty()?"":r.get(0);
-                    if(!transcript.isEmpty())history.add("Já: "+transcript);
+                    if(!transcript.isEmpty())addHistory("Já: "+transcript);
                     state="Přepis dokončen; lokální LLM není nakonfigurován.";show("Rozhovor");
                 }
                 public void onPartialResults(Bundle b){}
