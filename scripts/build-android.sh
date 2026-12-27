@@ -18,23 +18,28 @@ if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
   exit 1
 fi
 
-SDKMANAGER=""
-if [[ -n "${ANDROID_HOME:-}" && -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]]; then
-  SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
-elif [[ -n "${ANDROID_SDK_ROOT:-}" && -x "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" ]]; then
-  SDKMANAGER="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
-elif command -v sdkmanager >/dev/null 2>&1; then
-  SDKMANAGER="$(command -v sdkmanager)"
+SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+if [[ ! -x "$SDKMANAGER" ]]; then
+  echo "Android SDK command-line tools not found; installing into $SDK_ROOT"
+  mkdir -p "$SDK_ROOT/cmdline-tools" "$CACHE_DIR"
+  TOOLS_ZIP="$CACHE_DIR/commandlinetools-linux-15859902_latest.zip"
+  curl -fL "https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip" -o "$TOOLS_ZIP"
+  echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $TOOLS_ZIP" | sha256sum -c -
+  TMP_TOOLS="$CACHE_DIR/cmdline-tools-unpack"
+  rm -rf "$TMP_TOOLS"
+  mkdir -p "$TMP_TOOLS" "$SDK_ROOT/cmdline-tools/latest"
+  unzip -q "$TOOLS_ZIP" -d "$TMP_TOOLS"
+  cp -a "$TMP_TOOLS/cmdline-tools/." "$SDK_ROOT/cmdline-tools/latest/"
+  rm -rf "$TMP_TOOLS"
 fi
-if [[ -z "$SDKMANAGER" ]]; then
-  echo "ERROR: Android SDK Command-line Tools not found." >&2
-  echo "Install Android SDK command-line tools, then set ANDROID_HOME or ANDROID_SDK_ROOT." >&2
-  exit 1
-fi
+export ANDROID_HOME="$SDK_ROOT"
+export ANDROID_SDK_ROOT="$SDK_ROOT"
 
-SDK_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
-export ANDROID_HOME="${ANDROID_HOME:-$SDK_ROOT}"
-export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+if [[ "$(uname -m)" != "x86_64" ]]; then
+  echo "WARNING: This environment is $(uname -m). Google Android Linux build-tools may require x86_64 binaries."
+  echo "The script will try the build, but ARM64 host compatibility is not guaranteed."
+fi
 
 yes | "$SDKMANAGER" --licenses >/dev/null || true
 "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
