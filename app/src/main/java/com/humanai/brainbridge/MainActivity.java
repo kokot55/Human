@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         root=new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(BG); setContentView(root);
         TextView brand=text("HUMAN × AI  /  BRAIN BRIDGE",15,WHITE,true);
         brand.setPadding(dp(20),dp(18),dp(18),dp(8)); root.addView(brand);
-        TextView privacy=text("LOKÁLNĚ • BEZ ÚČTU • BEZ SÍTĚ",11,BLUE,true);
+        TextView privacy=text("ONLINE CHATGPT • OFFLINE OLLAMA • HLAS",11,BLUE,true);
         privacy.setPadding(dp(20),0,dp(16),dp(12)); root.addView(privacy);
         ScrollView scroll=new ScrollView(this); content=new LinearLayout(this); content.setOrientation(1);
         content.setPadding(dp(18),dp(10),dp(18),dp(20)); scroll.addView(content);
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
         switch(p){case "Zvuk":audioPage();break;case "Historie":historyPage();break;case "Nastavení":settingsPage();break;case "Diagnostika":diagnosticsPage();break;default:conversation();}
     }
     private void conversation(){
-        heading("Hlasový most","Čeština • push-to-talk • zpracování v zařízení");
+        heading("Hlasový most","Online ChatGPT nebo offline Ollama • český hlas");
         panel("Stav",state+"\n\nLokální jazykový model není připojen. Aplikace nebude předstírat odpovědi AI.");
         Button talk=button("●  KLEPNI A MLUV");talk.setTextSize(17);talk.setTextColor(BG);
         talk.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
@@ -158,10 +158,10 @@ public class MainActivity extends Activity {
         messageInput.setMinLines(2);
         messageInput.setTextColor(WHITE);
         messageInput.setHintTextColor(MUTED);
-        messageInput.setHint("Napiš zprávu pro lokální Qwen…");
+        messageInput.setHint("Napiš zprávu pro HUMAN × AI…");
         messageInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
         composer.addView(messageInput,new LinearLayout.LayoutParams(-1,-2));
-        Button send=button("Odeslat do lokální AI");
+        Button send=button("Odeslat AI zprávu");
         composer.addView(send,new LinearLayout.LayoutParams(-1,-2));
         content.addView(composer);
         send.setOnClickListener(v->sendTypedMessage());
@@ -302,7 +302,7 @@ public class MainActivity extends Activity {
     private void settingsPage(){
         heading("Nastavení","Lokální AI a bezpečné propojení s ChatGPT");
         panel("Jazyk","Čeština (cs-CZ), pokud ji podporuje offline rozpoznávač Androidu.");
-        panel("Offline režim","Lokální Qwen zůstává dostupný bez internetu. Síť se používá pouze pro výslovně nastavený MCP konektor.");
+        panel("Offline režim","Ollama běží na lokálním serveru a může odpovídat bez internetu, pokud je server i model spuštěný. Volitelný GGUF engine zůstává jako další lokální možnost.");
         panel("Český hlas","Dostupnost offline TTS závisí na instalovaných hlasových datech. Pohlaví hlasu není zaručeno.");
         panel("Režim AI","ONLINE = ChatGPT přes autorizované online připojení. OFFLINE = Ollama běžící lokálně. Změna režimu se použije pro další zprávu.");
         EditText ollamaUrl=new EditText(this);ollamaUrl.setSingleLine(true);ollamaUrl.setTextColor(WHITE);ollamaUrl.setHintTextColor(MUTED);ollamaUrl.setHint("http://localhost:11434");ollamaUrl.setText(getSharedPreferences(PREFS,0).getString("ollama_url","http://localhost:11434"));content.addView(ollamaUrl,new LinearLayout.LayoutParams(-1,-2));
