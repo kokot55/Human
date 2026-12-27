@@ -231,33 +231,15 @@ public class MainActivity extends Activity {
         runLocalModel(value);
     }
     private void runLocalModel(String prompt){
-        String url=getSharedPreferences(PREFS,0).getString("ollama_url","http://localhost:11434");
-        String model=getSharedPreferences(PREFS,0).getString("ollama_model","qwen2.5:0.5b");
-        String mode=getSharedPreferences(PREFS,0).getString("ai_mode","ollama");
-        state=mode.equals("ollama")?"Offline Ollama zpracovává zprávu…":"Lokální GGUF zpracovává zprávu…";
+        String mode=getSharedPreferences(PREFS,0).getString("ai_mode","local");
+        state="Offline AI v telefonu zpracovává zprávu…";
         if(mode.equals("online")){
             reply="Online ChatGPT zatím není autorizované ani připojené. Zpráva nebyla odeslána. Přepni na OFFLINE Ollama, nebo nejprve dokončíme online přihlášení/relay.";
             state="Online režim čeká na autorizaci.";
             show("Rozhovor");
             return;
         }
-        if(mode.equals("ollama")){
-            OllamaBridge.generate(url,model,recentConversationPrompt(prompt),(result,error)->{
-                if(isFinishing()||isDestroyed())return;
-                if(error!=null){
-                    reply="Ollama: "+error;
-                    state="Offline Ollama není dostupná. Zkontroluj server, adresu a model.";
-                }else{
-                    reply=result;
-                    state="Odpověď vytvořena lokálně přes Ollama ("+model+").";
-                    addHistory("AI / Ollama: "+reply);
-                    if(ttsReady&&tts!=null&&!reply.isEmpty())tts.speak(reply,TextToSpeech.QUEUE_FLUSH,null,"human-answer");
-                }
-                show("Rozhovor");
-            });
-            return;
-        }
-        String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
+                String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
         LlmBridge.generate(this,uri,recentConversationPrompt(prompt),(result,error)->{
             if(isFinishing()||isDestroyed())return;
             if(error!=null){reply="Chyba lokálního GGUF modelu: "+error;state="Inference se nezdařila.";}
@@ -302,14 +284,9 @@ public class MainActivity extends Activity {
     private void settingsPage(){
         heading("Nastavení","Lokální AI a bezpečné propojení s ChatGPT");
         panel("Jazyk","Čeština (cs-CZ), pokud ji podporuje offline rozpoznávač Androidu.");
-        panel("Offline režim","Ollama běží na lokálním serveru a může odpovídat bez internetu, pokud je server i model spuštěný. Volitelný GGUF engine zůstává jako další lokální možnost.");
+        panel("Offline režim","GGUF model běží přímo v aplikaci přes vestavěný llama.cpp runtime. Není potřeba Conduit, Ollama server ani internet.");
         panel("Český hlas","Dostupnost offline TTS závisí na instalovaných hlasových datech. Pohlaví hlasu není zaručeno.");
-        panel("Režim AI","ONLINE = ChatGPT přes autorizované online připojení. OFFLINE = Ollama běžící lokálně. Změna režimu se použije pro další zprávu.");
-        EditText ollamaUrl=new EditText(this);ollamaUrl.setSingleLine(true);ollamaUrl.setTextColor(WHITE);ollamaUrl.setHintTextColor(MUTED);ollamaUrl.setHint("http://localhost:11434");ollamaUrl.setText(getSharedPreferences(PREFS,0).getString("ollama_url","http://localhost:11434"));content.addView(ollamaUrl,new LinearLayout.LayoutParams(-1,-2));
-        EditText ollamaModel=new EditText(this);ollamaModel.setSingleLine(true);ollamaModel.setTextColor(WHITE);ollamaModel.setHintTextColor(MUTED);ollamaModel.setHint("qwen2.5:0.5b");ollamaModel.setText(getSharedPreferences(PREFS,0).getString("ollama_model","qwen2.5:0.5b"));content.addView(ollamaModel,new LinearLayout.LayoutParams(-1,-2));
-        action("Používat OFFLINE Ollama",()->{String u=ollamaUrl.getText().toString().trim();String m=ollamaModel.getText().toString().trim();if(!(u.startsWith("http://")||u.startsWith("https://"))||m.isEmpty()){Toast.makeText(this,"Zadej adresu Ollama a název modelu.",Toast.LENGTH_LONG).show();return;}getSharedPreferences(PREFS,0).edit().putString("ollama_url",u).putString("ollama_model",m).putString("ai_mode","ollama").apply();Toast.makeText(this,"Offline Ollama je vybraná pro další zprávy.",Toast.LENGTH_LONG).show();show("Nastavení");});
-        action("Používat ONLINE ChatGPT",()->{getSharedPreferences(PREFS,0).edit().putString("ai_mode","online").apply();Toast.makeText(this,"Online režim vybraný. Ještě vyžaduje funkční autorizované online připojení.",Toast.LENGTH_LONG).show();show("Nastavení");});
-        panel("Aktivní režim",getSharedPreferences(PREFS,0).getString("ai_mode","ollama").equals("online")?"ONLINE ChatGPT (online transport je nutné dokončit a autorizovat).":"OFFLINE Ollama • "+getSharedPreferences(PREFS,0).getString("ollama_model","qwen2.5:0.5b"));
+        panel("Režim AI","ONLINE = ChatGPT přes autorizované online připojení. OFFLINE = lokální GGUF model spuštěný přímo v aplikaci. Změna režimu se použije pro další zprávu.");
         action("Vybrat místní model GGUF",()->{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,MODEL);
         });
