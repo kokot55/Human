@@ -17,7 +17,7 @@ final class BridgeConnector {
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean running = false;
     private String baseUrl, token;
-    private Listener listener;
+    private Listener listener;\n    private ScheduledFuture<?> pollTask;
 
     synchronized void start(String url, String bearer, Listener callback) {
         stop();
@@ -30,9 +30,9 @@ final class BridgeConnector {
         listener = callback;
         running = true;
         postStatus("Konektor: připojuji…");
-        executor.scheduleWithFixedDelay(this::poll, 0, 5, TimeUnit.SECONDS);
+        pollTask = executor.scheduleWithFixedDelay(this::poll, 0, 5, TimeUnit.SECONDS);
     }
-    synchronized void stop() { running = false; }
+    synchronized void stop() { running = false; if (pollTask != null) { pollTask.cancel(false); pollTask = null; } }
     void close() { stop(); executor.shutdownNow(); }
 
     private void poll() {
