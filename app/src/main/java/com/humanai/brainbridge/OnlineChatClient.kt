@@ -8,10 +8,8 @@ import java.net.URL
 
 /**
  * HTTPS-only client for the private HUMAN relay.
- *
- * The relay, not this Android app, owns the OpenAI API credential.
- * Device credentials must be supplied by a Keystore-backed store and must
- * never be written to logs or source code.
+ * The relay owns the OpenAI API credential; the Android app never receives it.
+ * Supply the per-device credential from Android Keystore-backed storage.
  */
 object OnlineChatClient {
     data class Reply(val text: String, val requestId: String?)
@@ -32,7 +30,7 @@ object OnlineChatClient {
         }
 
         val base = relayBaseUrl.trim().trimEnd('/')
-        val connection = (URL("$base/v1/chat").openConnection() as HttpURLConnection)
+        val connection = URL("$base/v1/chat").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 12_000
@@ -50,7 +48,9 @@ object OnlineChatClient {
 
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(64_000) }.orEmpty()
+            val body = stream?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText().take(64_000) }.orEmpty()
+
             if (status !in 200..299) {
                 val safeMessage = when (status) {
                     401 -> "Online relay odmítl přihlašovací údaj zařízení (HTTP 401)."
@@ -63,9 +63,9 @@ object OnlineChatClient {
             }
 
             val json = JSONObject(body)
-            val text = json.optString("response").ifBlank { json.optString("text") }
-            require(text.isNotBlank()) { "Online relay vrátil prázdnou odpověď." }
-            Reply(text, json.optString("request_id").ifBlank { null })
+            val answer = json.optString("response").ifBlank { json.optString("text") }
+            require(answer.isNotBlank()) { "Online relay vrátil prázdnou odpověď." }
+            Reply(answer, json.optString("request_id").takeIf { it.isNotBlank() })
         } finally {
             connection.disconnect()
         }
