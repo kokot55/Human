@@ -2,6 +2,7 @@ import { OAuthResourceServer, insufficientScope } from "@cloudflare/workers-oaut
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
+import { z } from "zod";
 
 function createServer() {
   const server = new McpServer({ name: "HUMAN Brain Bridge", version: "1.0.0" });
@@ -12,12 +13,12 @@ function createServer() {
     const r = await env.BRIDGE_STORE.get(env.BRIDGE_STORE.idFromName(userId)).fetch("https://store/status");
     return { content: [{ type: "text", text: await r.text() }] };
   });
-  server.registerTool("send_message_to_device", { description: "Send text to the paired HUMAN Android app, where local Qwen processes it. Does not activate the microphone.", inputSchema: { message: { type: "string", minLength: 1, maxLength: 4000 } } }, async ({ message }) => {
+  server.registerTool("send_message_to_device", { description: "Send text to the paired HUMAN Android app, where local Qwen processes it. Does not activate the microphone.", inputSchema: { message: z.string().min(1).max(4000) } }, async ({ message }) => {
     if (!userId || !auth?.scope?.includes("mcp:write")) return { isError: true, content: [{ type: "text", text: "Permission denied: mcp:write scope required" }] };
     const r = await env.BRIDGE_STORE.get(env.BRIDGE_STORE.idFromName(userId)).fetch("https://store/queue", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message }) });
     return { content: [{ type: "text", text: await r.text() }] };
   });
-  server.registerTool("get_recent_conversation", { description: "Read recent text exchanges explicitly shared by the paired HUMAN app. Audio is never exposed.", inputSchema: { limit: { type: "number", minimum: 1, maximum: 20 } } }, async ({ limit = 10 }) => {
+  server.registerTool("get_recent_conversation", { description: "Read recent text exchanges explicitly shared by the paired HUMAN app. Audio is never exposed.", inputSchema: { limit: z.number().int().min(1).max(20).optional() } }, async ({ limit = 10 }) => {
     if (!userId) return { isError: true, content: [{ type: "text", text: "Not authorized" }] };
     const r = await env.BRIDGE_STORE.get(env.BRIDGE_STORE.idFromName(userId)).fetch("https://store/history?limit=" + Math.min(20, Math.max(1, Number(limit) || 10)));
     return { content: [{ type: "text", text: await r.text() }] };
