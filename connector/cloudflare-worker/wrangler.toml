@@ -1,0 +1,7 @@
+name = "human-private-bridge"
+main = "src/index.js"
+compatibility_date = "2026-12-27"
+workers_dev = true
+
+[vars]
+# Set OPENAI_MODEL in Worker settings after checking the model available to your API project.
