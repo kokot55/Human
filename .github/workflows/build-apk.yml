@@ -1,7 +1,7 @@
 name: Build HUMAN Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, human-a5-online-audio-v2]
     paths:
       - "app/**"
       - "build.gradle"
