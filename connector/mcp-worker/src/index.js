@@ -1,6 +1,6 @@
 import { OAuthResourceServer, insufficientScope } from "@cloudflare/workers-oauth-provider";
-import { McpServer } from "@modelcontextprotocol/server";
-import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { createMcpHandler, getMcpAuthContext } from "agents/mcp";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
