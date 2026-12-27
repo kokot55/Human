@@ -91,6 +91,21 @@ object LlmBridge {
     }
 
     private fun importModel(context: Context, uri: Uri): File {
+        // A model downloaded by ModelDownloader already lives in private app storage.
+        // Reuse it directly instead of making a second ~400 MB copy.
+        if (uri.scheme == "file") {
+            val source = File(uri.path ?: throw IllegalArgumentException("Neplatná cesta modelu.")).canonicalFile
+            val modelsDir = File(context.filesDir, "models").canonicalFile
+            if (source.isFile && source.parentFile == modelsDir) {
+                source.inputStream().buffered().use { input ->
+                    val magic = ByteArray(4)
+                    if (input.read(magic) != 4 || String(magic, Charsets.US_ASCII) != "GGUF") {
+                        throw IllegalArgumentException("Vybraný soubor nemá hlavičku GGUF.")
+                    }
+                }
+                return source
+            }
+        }
         val dir = File(context.filesDir, "models")
         if (!dir.exists() && !dir.mkdirs()) {
             throw IllegalStateException("Nelze vytvořit úložiště modelů.")
