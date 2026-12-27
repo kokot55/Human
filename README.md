@@ -34,3 +34,11 @@ Debug APK se po úspěšném GitHub Actions běhu uloží jako artifact. APK zat
 3. Přidat bezpečné trvalé ukládání historie.
 4. Ověřit české offline ASR/TTS a audio routing na Redmi 13C 5G.
 5. Otestovat SOLIX headset button; ponechat push-to-talk jako fallback.
+
+
+## Aktuální implementační stav
+
+- Historie rozpoznaných přepisů se ukládá lokálně a lze ji smazat z obrazovky Historie.
+- Import GGUF zatím pouze ukládá URI. Není připojen runtime llama.cpp ani jiný engine; chatové odpovědi proto nejsou generovány.
+- Offline ASR/TTS a kompatibilita Bluetooth se musí ověřit na konkrétním telefonu a sluchátkách.
+- Debug APK se publikuje jako GitHub Actions artefakt pouze po úspěšném sestavení a testech.
