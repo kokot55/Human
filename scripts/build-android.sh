@@ -8,13 +8,27 @@ GRADLE_VERSION="8.11.1"
 CACHE_DIR="${HOME}/.cache/human-brain-bridge"
 GRADLE_HOME_DIR="${CACHE_DIR}/gradle-${GRADLE_VERSION}"
 
-if ! command -v java >/dev/null 2>&1; then
-  echo "ERROR: Java 17+ is required. Install OpenJDK 17 or 21." >&2
-  exit 1
+JAVA_MAJOR="0"
+if command -v java >/dev/null 2>&1; then
+  JAVA_MAJOR="$(java -version 2>&1 | sed -n '1s/.*version "\\([0-9]*\\).*/\\1/p')"
+fi
+if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
+  echo "Java 17+ not found; bootstrapping Temurin JDK 21 into the build cache."
+  mkdir -p "$CACHE_DIR/jdk21"
+  JDK_META="$(curl -fsSL "https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse")"
+  JDK_URL="$(python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["binary"]["package"]["link"])' <<<"$JDK_META")"
+  JDK_SHA="$(python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["binary"]["package"]["checksum"])' <<<"$JDK_META")"
+  JDK_ARCHIVE="$CACHE_DIR/temurin-jdk21.tar.gz"
+  curl -fL "$JDK_URL" -o "$JDK_ARCHIVE"
+  echo "$JDK_SHA  $JDK_ARCHIVE" | sha256sum -c -
+  tar -xzf "$JDK_ARCHIVE" -C "$CACHE_DIR/jdk21"
+  JAVA_HOME="$(find "$CACHE_DIR/jdk21" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  export JAVA_HOME
+  export PATH="$JAVA_HOME/bin:$PATH"
 fi
 JAVA_MAJOR="$(java -version 2>&1 | sed -n '1s/.*version "\\([0-9]*\\).*/\\1/p')"
 if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
-  echo "ERROR: Java 17+ is required; found: $(java -version 2>&1 | head -n 1)" >&2
+  echo "ERROR: Java 17+ bootstrap failed; found: $(java -version 2>&1 | head -n 1)" >&2
   exit 1
 fi
 
