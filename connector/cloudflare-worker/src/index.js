@@ -62,9 +62,11 @@ export default {
       return json({ error: "message_required_or_too_long" }, 400);
     }
 
-    const model = typeof body.model === "string" && /^[a-zA-Z0-9._-]{1,80}$/.test(body.model)
+    const requestedModel = typeof body.model === "string" && /^[a-zA-Z0-9._-]{1,80}$/.test(body.model)
       ? body.model
-      : "gpt-6";
+      : "";
+    const model = requestedModel || env.OPENAI_MODEL;
+    if (!model) return json({ error: "model_not_configured" }, 503);
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
