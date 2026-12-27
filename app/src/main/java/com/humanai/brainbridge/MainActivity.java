@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         content.addView(talk,new LinearLayout.LayoutParams(-1,dp(72)));talk.setOnClickListener(v->startListening());
         action("Zastavit poslech / řeč",()->stopAudio());
         panel("Přepis",transcript.isEmpty()?"Zatím žádný přepis.":transcript);
-        panel("Odpověď",reply.isEmpty()?"Lokální LLM není nakonfigurován.":reply);
+        panel("Odpověď",reply.isEmpty()?"Vyber GGUF model v Nastavení a potom použij hlasové tlačítko.":reply);
         panel("Soukromí","Rozpoznávání používá pouze Android on-device službu, pokud je dostupná. Bez ní se aplikace zastaví; žádný online fallback.");
     }
     private void startListening(){
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
                     ArrayList<String> r=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     transcript=r==null||r.isEmpty()?"":r.get(0);
                     if(!transcript.isEmpty())addHistory("Já: "+transcript);
-                    state="Přepis dokončen; lokální LLM není nakonfigurován.";show("Rozhovor");
+                    state="Přepis dokončen; spouštím lokální GGUF model…";show("Rozhovor");\n                    runLocalModel(transcript);
                 }
                 public void onPartialResults(Bundle b){}
                 public void onEvent(int e,Bundle b){}
@@ -142,6 +142,24 @@ public class MainActivity extends Activity {
             i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
             recognizer.startListening(i);
         }catch(Exception e){state="On-device rozpoznávání nelze spustit.";show("Rozhovor");}
+    }
+    private void runLocalModel(String prompt){
+        String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
+        state="Načítám / spouštím lokální model…";
+        LlmBridge.generate(this,uri,prompt,(result,error)->{
+            if(isFinishing()||isDestroyed())return;
+            if(error!=null){
+                reply="Chyba lokálního modelu: "+error;
+                state="Inference se nezdařila.";
+            }else{
+                reply=result==null?"Model nevrátil odpověď.":result;
+                state="Odpověď vytvořena lokálně.";
+                addHistory("AI: "+reply);
+                if(ttsReady&&tts!=null&&!reply.isEmpty())
+                    tts.speak(reply,TextToSpeech.QUEUE_FLUSH,null,"human-answer");
+            }
+            show("Rozhovor");
+        });
     }
     @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){
         super.onRequestPermissionsResult(request,p,g);
@@ -174,7 +192,7 @@ public class MainActivity extends Activity {
         action("Vybrat místní model GGUF",()->{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,MODEL);
         });
-        panel("Lokální LLM","Výběr GGUF souboru zatím pouze uloží URI. Inference runtime není implementován.");
+        panel("Lokální LLM","Engine llama.cpp běží na CPU ARM64. Doporučený začátek: Qwen2.5-0.5B-Instruct GGUF Q4, kontext 1024, 2 CPU vlákna. Model není součástí APK.");
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -193,10 +211,10 @@ public class MainActivity extends Activity {
         heading("Diagnostika","Dostupnost závisí na Android ROM a hlasových balíčcích.");
         panel("On-device ASR",Build.VERSION.SDK_INT>=31&&SpeechRecognizer.isOnDeviceRecognitionAvailable(this)?"Android uvádí on-device rozpoznávač; češtinu je nutné ověřit.":"On-device rozpoznávač API není dostupný.");
         panel("Offline TTS",ttsInfo());
-        panel("Lokální LLM","Není implementován.");
+        panel("Lokální LLM","llama.cpp / GGUF • "+LlmBridge.systemInfo());
         panel("SOLIX tlačítko","Nepotvrzeno bez testu na fyzických sluchátkách.");
         panel("EEG / NAOX","Není integrováno; SOLIX Nexus ANC není EEG zařízení.");
         panel("Síť","Aplikace nemá INTERNET permission.");
     }
-    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();LlmBridge.release();super.onDestroy();}
 }
