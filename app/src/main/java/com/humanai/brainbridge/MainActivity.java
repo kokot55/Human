@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady=false;
     private String page="Rozhovor", state="Připraveno", transcript="", reply="";
     private final ArrayList<String> history=new ArrayList<>();
-    private EditText messageInput;
+    private EditText messageInput;\n    private BridgeConnector bridgeConnector;\n    private String connectorStatus="Konektor není nastaven.";\n    private boolean activityResumed=false;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
             }
         });
     }
-    private void loadHistory(){
+    @Override protected void onResume(){ super.onResume(); activityResumed=true; startBridgeConnection(); }\n    @Override protected void onPause(){ activityResumed=false; if(bridgeConnector!=null)bridgeConnector.stop(); super.onPause(); }\n    private void startBridgeConnection(){\n        if(!activityResumed||bridgeConnector==null)return;\n        String url=getSharedPreferences(PREFS,0).getString("bridge_url","");\n        String token=getSharedPreferences(PREFS,0).getString("bridge_token","");\n        if(url.isEmpty()||token.isEmpty()){connectorStatus="Konektor není nastaven.";return;}\n        bridgeConnector.start(url,token,new BridgeConnector.Listener(){\n            public void onStatus(String value){connectorStatus=value;}\n            public void onTask(String id,String message){processBridgeTask(id,message);}\n        });\n    }\n    private void processBridgeTask(String id,String message){\n        addHistory("ChatGPT → HUMAN: "+message);\n        state="Zpracovávám zprávu z MCP konektoru lokálně…";\n        String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);\n        LlmBridge.generate(this,uri,recentConversationPrompt(message),(result,error)->{\n            String answer=error==null&&result!=null?result:"Lokální model: "+(error==null?"bez odpovědi":error);\n            addHistory("HUMAN → ChatGPT: "+answer);\n            if(bridgeConnector!=null)bridgeConnector.complete(id,message,answer);\n            if(ttsReady&&tts!=null)tts.speak(answer,TextToSpeech.QUEUE_FLUSH,null,"human-bridge-answer");\n            reply=answer;state="Odpověď odeslána přes MCP konektor.";\n            if("Rozhovor".equals(page))show("Rozhovor");\n        });\n    }\n    private void loadHistory(){
         String raw=getSharedPreferences(PREFS,0).getString("history_json","[]");
         try{
             JSONArray a=new JSONArray(raw);
@@ -249,14 +249,14 @@ public class MainActivity extends Activity {
         action("Smazat historii",()->{history.clear();saveHistory();transcript="";reply="";show("Historie");});
     }
     private void settingsPage(){
-        heading("Nastavení","Soukromí a lokální model");
+        heading("Nastavení","Lokální AI a bezpečné propojení s ChatGPT");
         panel("Jazyk","Čeština (cs-CZ), pokud ji podporuje offline rozpoznávač Androidu.");
-        panel("Offline režim","Manifest neobsahuje INTERNET permission. Žádný účet, cloudové AI ani telemetrie.");
+        panel("Offline režim","Lokální Qwen zůstává dostupný bez internetu. Síť se používá pouze pro výslovně nastavený MCP konektor.");
         panel("Český hlas","Dostupnost offline TTS závisí na instalovaných hlasových datech. Pohlaví hlasu není zaručeno.");
         action("Vybrat místní model GGUF",()->{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,MODEL);
         });
-        panel("Lokální LLM","Engine llama.cpp běží na CPU ARM64. Doporučený začátek: Qwen2.5-0.5B-Instruct GGUF Q4, kontext 1024, 2 CPU vlákna. Model není součástí APK.");
+        panel("Lokální LLM","Engine llama.cpp běží na CPU ARM64. Doporučený začátek: Qwen2.5-0.5B-Instruct GGUF Q4, kontext 1024, 2 CPU vlákna. Model není součástí APK.");\n        panel("ChatGPT MCP konektor",connectorStatus+"\\nTelefon musí být online a HUMAN musí být otevřený, aby přijal zprávy.");\n        EditText bridgeUrl=new EditText(this);bridgeUrl.setSingleLine(true);bridgeUrl.setTextColor(WHITE);bridgeUrl.setHintTextColor(MUTED);bridgeUrl.setHint("https://název.workers.dev");bridgeUrl.setText(getSharedPreferences(PREFS,0).getString("bridge_url",""));content.addView(bridgeUrl,new LinearLayout.LayoutParams(-1,-2));\n        EditText bridgeToken=new EditText(this);bridgeToken.setSingleLine(true);bridgeToken.setTextColor(WHITE);bridgeToken.setHintTextColor(MUTED);bridgeToken.setHint("Token zařízení (DEVICE_TOKEN)");bridgeToken.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD );bridgeToken.setText(getSharedPreferences(PREFS,0).getString("bridge_token",""));content.addView(bridgeToken,new LinearLayout.LayoutParams(-1,-2));\n        action("Uložit a připojit HUMAN konektor",()->{String u=bridgeUrl.getText().toString().trim();String t=bridgeToken.getText().toString().trim();if(!u.startsWith("https://")||t.isEmpty()){Toast.makeText(this,"Zadej HTTPS adresu a token zařízení.",Toast.LENGTH_LONG).show();return;}getSharedPreferences(PREFS,0).edit().putString("bridge_url",u).putString("bridge_token",t).apply();connectorStatus="Konektor ukládám…";startBridgeConnection();show("Nastavení");});\n        action("Odpojit konektor",()->{getSharedPreferences(PREFS,0).edit().remove("bridge_url").remove("bridge_token").apply();if(bridgeConnector!=null)bridgeConnector.stop();connectorStatus="Konektor odpojen.";show("Nastavení");});
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -281,5 +281,5 @@ public class MainActivity extends Activity {
         panel("EEG / NAOX","Není integrováno; SOLIX Nexus ANC není EEG zařízení.");
         panel("Síť","Aplikace nemá INTERNET permission.");
     }
-    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();LlmBridge.release();super.onDestroy();}
+    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();if(bridgeConnector!=null)bridgeConnector.close();LlmBridge.release();super.onDestroy();}
 }
