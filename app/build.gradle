@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.humanai.brainbridge'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.humanai.brainbridge'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        testInstrumentationRunner 'android.test.runner.AndroidJUnitRunner'
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
