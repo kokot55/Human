@@ -1,39 +1,36 @@
 # HUMAN × AI Brain Bridge
 
-Native Android application for a fully offline Czech voice assistant.
+Nativní Java/Android prototyp českého offline-first hlasového asistenta.
 
-## Product requirements
+## Co je v repozitáři
 
-- Android 15+ target, ARM64 first; low-memory operation on Redmi 13C 5G.
-- Fully offline operation: no cloud APIs, network speech recognition, telemetry, account requirement, or silent cloud fallback.
-- Czech offline speech recognition and speech synthesis. Voice gender availability must be verified on the device; the app must not promise a male voice unless one is actually installed and selected.
-- Real local LLM inference with GGUF model import through Android Storage Access Framework. Do not bundle large model weights in the APK.
-- Bluetooth headset microphone and audio output routing, plus push-to-talk fallback. Headset button support is conditional on Android exposing a compatible media/headset key event.
-- Local conversation history and settings.
-- Czech UI, dark graphite / electric-blue visual theme.
+- Android Gradle projekt (AGP 8.9.1, Gradle 8.11.1, JDK 17).
+- České tmavé rozhraní: Rozhovor, Zvuk, Historie, Nastavení a Diagnostika.
+- Push-to-talk přes Android on-device SpeechRecognizer, pokud jej zařízení nabízí.
+- Kontrola dostupnosti offline českého TTS.
+- Výběr souboru GGUF přes Android Storage Access Framework.
+- Bez INTERNET permission, účtů, cloudových API a telemetrie.
+- GitHub Actions workflow pro sestavení debug APK a spuštění unit testů.
 
-## Planned screens
+## Důležité limity
 
-1. Privacy and onboarding
-2. Conversation
-3. Audio device and microphone
-4. Local model import and setup
-5. Conversation history
-6. Settings
-7. Diagnostics
+Toto zatím není hotový AI asistent. Lokální LLM inference runtime není integrován; výběr GGUF souboru pouze uloží jeho URI a model nespustí. Historie není trvale ukládána. Podpora češtiny v systémovém on-device ASR/TTS závisí na ROM a nainstalovaných hlasových datech. Mužský český hlas není garantován. Audio trasa SOLIX Nexus ANC a jeho multifunkční tlačítko nebyly ověřeny na fyzickém zařízení.
 
-## Privacy and offline acceptance criteria
+## Sestavení
 
-- No network permission unless a documented, user-visible feature strictly requires it. Offline core must function with network disabled.
-- No analytics, advertising SDKs, crash upload, remote model endpoint, or hidden network fallback.
-- Model files are selected by the user and remain on-device.
-- Diagnostics must not transmit data.
-- Verify speech recognition and TTS offline on a clean device; Android SpeechRecognizer may use a network service depending on device implementation, so an offline-capable recognizer must be selected and verified rather than assuming the platform API is offline.
+CI používá JDK 17 a Gradle 8.11.1:
 
-## Build
+```bash
+gradle --no-daemon assembleDebug
+gradle --no-daemon test
+```
 
-The Android Gradle project and Gradle wrapper will be added in the next source-import commit. GitHub Actions will build a debug APK once `gradlew` and the Android project are present.
+Debug APK se po úspěšném GitHub Actions běhu uloží jako artifact. APK zatím není podepsané produkčním klíčem.
 
-## Current repository status
+## Další vývoj
 
-This is the initial project specification and CI bootstrap. It is not an installable app yet. No APK has been built or tested.
+1. Ověřit čisté sestavení a testy v GitHub Actions.
+2. Doplnit a otestovat lokální GGUF inference runtime vhodný pro ARM64 a omezenou RAM.
+3. Přidat bezpečné trvalé ukládání historie.
+4. Ověřit české offline ASR/TTS a audio routing na Redmi 13C 5G.
+5. Otestovat SOLIX headset button; ponechat push-to-talk jako fallback.
