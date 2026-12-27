@@ -1,0 +1,11 @@
+name = "human-chatgpt-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-27"
+workers_dev = true
+
+[vars]
+OPENAI_MODEL = "gpt-4.1-mini"
+
+# Configure these as Cloudflare Worker Secrets, never commit them:
+# npx wrangler secret put OPENAI_API_KEY
+# npx wrangler secret put DEVICE_TOKEN
