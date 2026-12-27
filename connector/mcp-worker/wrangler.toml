@@ -1,7 +1,17 @@
-name = "human-brain-bridge-mcp"
+name = "human-brain-bridge"
 main = "src/index.js"
 compatibility_date = "2026-12-27"
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+
+[vars]
+AUTH_SERVER_URL = "https://human-bridge-auth.ferigulykas.workers.dev"
+MCP_SERVER_URL = "https://human-brain-bridge.ferigulykas.workers.dev/mcp"
+
+[[services]]
+binding = "AUTH_SERVER"
+service = "human-bridge-auth"
+entrypoint = "AuthServer"
 
 [[durable_objects.bindings]]
 name = "BRIDGE_STORE"
