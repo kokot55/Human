@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
         String mode=getSharedPreferences(PREFS,0).getString("ai_mode","local");
         state="Offline AI v telefonu zpracovává zprávu…";
         if(mode.equals("online")){
-            reply="Online ChatGPT zatím není autorizované ani připojené. Zpráva nebyla odeslána. Přepni na OFFLINE Ollama, nebo nejprve dokončíme online přihlášení/relay.";
+            reply="Online ChatGPT zatím není autorizované ani připojené. Zpráva nebyla odeslána. Přepni na OFFLINE AI, nebo nejprve dokončíme online přihlášení/relay.";
             state="Online režim čeká na autorizaci.";
             show("Rozhovor");
             return;
@@ -287,6 +287,9 @@ public class MainActivity extends Activity {
         panel("Offline režim","GGUF model běží přímo v aplikaci přes vestavěný llama.cpp runtime. Není potřeba Conduit, Ollama server ani internet.");
         panel("Český hlas","Dostupnost offline TTS závisí na instalovaných hlasových datech. Pohlaví hlasu není zaručeno.");
         panel("Režim AI","ONLINE = ChatGPT přes autorizované online připojení. OFFLINE = lokální GGUF model spuštěný přímo v aplikaci. Změna režimu se použije pro další zprávu.");
+        action("Používat OFFLINE AI v telefonu",()->{getSharedPreferences(PREFS,0).edit().putString("ai_mode","local").apply();Toast.makeText(this,"Offline AI vybraná.",Toast.LENGTH_SHORT).show();show("Nastavení");});
+        action("Používat ONLINE ChatGPT",()->{getSharedPreferences(PREFS,0).edit().putString("ai_mode","online").apply();Toast.makeText(this,"Online režim vybraný; autorizované připojení ještě není dokončeno.",Toast.LENGTH_LONG).show();show("Nastavení");});
+        panel("Aktivní režim",getSharedPreferences(PREFS,0).getString("ai_mode","local").equals("online")?"ONLINE ChatGPT – čeká na autorizaci":"OFFLINE AI – vestavěný llama.cpp");
         action("Vybrat místní model GGUF",()->{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,MODEL);
         });
