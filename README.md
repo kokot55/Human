@@ -1,20 +1,42 @@
 # HUMAN × AI Brain Bridge
 
-Nativní Java/Android prototyp českého offline-first hlasového asistenta.
+Nativní Android aplikace pro českého offline hlasového asistenta.
 
-## Co je v repozitáři
+## Implementace
 
-- Android Gradle projekt (AGP 8.9.1, Gradle 8.11.1, JDK 17).
-- České tmavé rozhraní: Rozhovor, Zvuk, Historie, Nastavení a Diagnostika.
-- Push-to-talk přes Android on-device SpeechRecognizer, pokud jej zařízení nabízí.
-- Kontrola dostupnosti offline českého TTS.
-- Výběr souboru GGUF přes Android Storage Access Framework.
-- Bez INTERNET permission, účtů, cloudových API a telemetrie.
-- GitHub Actions workflow pro sestavení debug APK a spuštění unit testů.
+- Java UI + Kotlin bridge pro lokální inference.
+- llama.cpp přes Android AAR `dev.ffmpegkit-maintained:llama-android:0.1.1`.
+- GGUF model se vybírá přes Android Storage Access Framework; při první otázce se zkopíruje do soukromého úložiště aplikace.
+- Inference běží lokálně na CPU, ARM64, bez GPU/CUDA a bez síťového API.
+- Nastavení inference: kontext 1024 tokenů, 2 CPU vlákna, max. 160 generovaných tokenů.
+- Český systémový prompt; odpověď se zobrazí a předá Android TTS, pokud je dostupný offline český hlas.
+- Historie přepisů a odpovědí se ukládá lokálně.
+- Aplikace nemá INTERNET permission.
 
-## Důležité limity
+## Doporučený model pro slabší telefon
 
-Toto zatím není hotový AI asistent. Lokální LLM inference runtime není integrován; výběr GGUF souboru pouze uloží jeho URI a model nespustí. Historie není trvale ukládána. Podpora češtiny v systémovém on-device ASR/TTS závisí na ROM a nainstalovaných hlasových datech. Mužský český hlas není garantován. Audio trasa SOLIX Nexus ANC a jeho multifunkční tlačítko nebyly ověřeny na fyzickém zařízení.
+Začni s **Qwen2.5-0.5B-Instruct GGUF**, kvantizace Q4 (např. Q4_K_M). Model není součástí APK; uživatel ho musí získat samostatně a vybrat v aplikaci. Vzhledem k omezené RAM cílového telefonu nezačínej s 2B/3B modely. I malý model může být pomalý nebo může Android ukončit proces kvůli nedostatku paměti.
+
+Oficiální repozitář modelu: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF
+
+## Použití
+
+1. Nainstaluj aplikaci.
+2. Získej kompatibilní GGUF soubor pro Qwen2.5-0.5B-Instruct.
+3. V aplikaci otevři **Nastavení → Vybrat místní model GGUF**.
+4. Vyber soubor `.gguf`.
+5. Otevři **Rozhovor** a použij push-to-talk.
+6. První inference může trvat déle, protože se model zkopíruje a načte. Další požadavky používají načtený model, dokud aplikace běží.
+
+## Technické limity
+
+- Bezplatný AAR je CPU/NEON a ARM64; nepodporuje Vulkan GPU ani streamování tokenů.
+- Výstup se vrací až po dokončení celé odpovědi.
+- Kontext je záměrně omezen na 1024 tokenů kvůli RAM.
+- Kvalita češtiny závisí na zvoleném modelu.
+- Offline ASR/TTS závisí na Android ROM a lokálně nainstalovaných jazykových datech.
+- SOLIX Nexus ANC audio routing a multifunkční tlačítko nejsou ověřeny na fyzickém zařízení.
+- Aplikace není zatím ověřena na Redmi 13C 5G; je nutný test skutečného APK a GGUF modelu.
 
 ## Sestavení
 
@@ -25,20 +47,4 @@ gradle --no-daemon assembleDebug
 gradle --no-daemon test
 ```
 
-Debug APK se po úspěšném GitHub Actions běhu uloží jako artifact. APK zatím není podepsané produkčním klíčem.
-
-## Další vývoj
-
-1. Ověřit čisté sestavení a testy v GitHub Actions.
-2. Doplnit a otestovat lokální GGUF inference runtime vhodný pro ARM64 a omezenou RAM.
-3. Přidat bezpečné trvalé ukládání historie.
-4. Ověřit české offline ASR/TTS a audio routing na Redmi 13C 5G.
-5. Otestovat SOLIX headset button; ponechat push-to-talk jako fallback.
-
-
-## Aktuální implementační stav
-
-- Historie rozpoznaných přepisů se ukládá lokálně a lze ji smazat z obrazovky Historie.
-- Import GGUF zatím pouze ukládá URI. Není připojen runtime llama.cpp ani jiný engine; chatové odpovědi proto nejsou generovány.
-- Offline ASR/TTS a kompatibilita Bluetooth se musí ověřit na konkrétním telefonu a sluchátkách.
-- Debug APK se publikuje jako GitHub Actions artefakt pouze po úspěšném sestavení a testech.
+Debug APK se publikuje jako GitHub Actions artifact pouze po úspěšném sestavení a testech. APK zatím není podepsané produkčním klíčem.
