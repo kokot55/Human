@@ -18,9 +18,3 @@ workflows:
       - app/build/outputs/**/*.apk
       - app/build/reports/tests/**/*.html
       - app/build/test-results/**/*.xml
-    publishing:
-      email:
-        recipients: []
-        notify:
-          success: false
-          failure: false
