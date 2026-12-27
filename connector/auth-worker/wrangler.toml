@@ -1,0 +1,13 @@
+name = "human-bridge-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-27"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = true
+
+[vars]
+ISSUER = "https://human-bridge-auth.ferigulykas.workers.dev"
+MCP_SERVER_URL = "https://human-brain-bridge.ferigulykas.workers.dev/mcp"
+
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
