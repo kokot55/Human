@@ -16,6 +16,8 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.view.Gravity;
 import android.widget.*;
+import org.json.JSONArray;
+import org.json.JSONException;
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -32,6 +34,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        loadHistory();
         buildShell(); show(page);
         tts=new TextToSpeech(this, status -> {
             if(status==TextToSpeech.SUCCESS) {
@@ -39,6 +42,23 @@ public class MainActivity extends Activity {
                 ttsReady=r!=TextToSpeech.LANG_MISSING_DATA && r!=TextToSpeech.LANG_NOT_SUPPORTED;
             }
         });
+    }
+    private void loadHistory(){
+        String raw=getSharedPreferences(PREFS,0).getString("history_json","[]");
+        try{
+            JSONArray a=new JSONArray(raw);
+            for(int i=0;i<a.length();i++)history.add(a.optString(i));
+        }catch(JSONException ignored){history.clear();}
+    }
+    private void saveHistory(){
+        JSONArray a=new JSONArray();
+        for(String item:history)a.put(item);
+        getSharedPreferences(PREFS,0).edit().putString("history_json",a.toString()).apply();
+    }
+    private void addHistory(String item){
+        history.add(0,java.text.DateFormat.getDateTimeInstance().format(new Date())+"\\n"+item);
+        while(history.size()>200)history.remove(history.size()-1);
+        saveHistory();
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private TextView text(String s,float size,int color,boolean bold){
