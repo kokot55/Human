@@ -10,7 +10,7 @@ GRADLE_HOME_DIR="${CACHE_DIR}/gradle-${GRADLE_VERSION}"
 
 JAVA_MAJOR="0"
 if command -v java >/dev/null 2>&1; then
-  JAVA_MAJOR="$(java -version 2>&1 | sed -n '1s/.*version "\\([0-9]*\\).*/\\1/p')"
+  JAVA_MAJOR="$(java -version 2>&1 | grep -oE '"[0-9]+' | head -n 1 | tr -d '"')"
 fi
 if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
   echo "Java 17+ not found; bootstrapping Temurin JDK 21 into the build cache."
@@ -26,7 +26,7 @@ if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
   export JAVA_HOME
   export PATH="$JAVA_HOME/bin:$PATH"
 fi
-JAVA_MAJOR="$(java -version 2>&1 | sed -n '1s/.*version "\\([0-9]*\\).*/\\1/p')"
+JAVA_MAJOR="$(java -version 2>&1 | grep -oE '"[0-9]+' | head -n 1 | tr -d '"')"
 if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 17 ]]; then
   echo "ERROR: Java 17+ bootstrap failed; found: $(java -version 2>&1 | head -n 1)" >&2
   exit 1
