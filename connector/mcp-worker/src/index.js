@@ -47,6 +47,7 @@ export class BridgeStore {
       const name = rpc.params?.name, args = rpc.params?.arguments || {};
       if (name === "get_device_status") {
         const status = await this.state.storage.get("status") || { online: false, lastSeen: null, ai: "unknown" };
+        const online = !!status.lastSeen && (Date.now() - Date.parse(status.lastSeen) < 30000);
         return ok({ content: [{ type: "text", text: JSON.stringify({ ...status, online }) }] });
       }
       if (name === "send_message_to_device") {
