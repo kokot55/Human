@@ -81,3 +81,36 @@ No arbitrary shell, filesystem, microphone activation, camera activation, or unr
 - A domain/hosting target for the private relay.
 - An OpenAI API account and explicit acceptance of separate API billing, or a decision to keep online mode disabled.
 - Confirmation of which devices may pair.
+
+
+## New finding: Sign in with ChatGPT (SIWC) for open-source clients
+
+Official OpenAI documentation now describes an open-source-client flow that can let eligible users authorize Responses API requests using their ChatGPT plan, without a user-supplied API key or a partner API key. It uses OAuth/PKCE, dynamic client registration, a persisted opaque host ID, and a loopback callback for the open-source flow.
+
+Official references:
+- https://developers.openai.com/siwc/quickstart
+- https://developers.openai.com/siwc/token-sharing-open-source
+- https://developers.openai.com/siwc/native-mobile
+
+Important eligibility constraint: the current quickstart specifically names eligible ChatGPT Plus and Pro users for ChatGPT-plan inference. The user currently has ChatGPT Go, so do not promise that this entitlement is available to their account. Identity-only Sign in with ChatGPT does not grant inference, ChatGPT conversations, or account context. The open-source plan-usage flow is not the same as connecting this ChatGPT conversation or importing its memory/history.
+
+### Preferred no-domain path, subject to eligibility and review
+
+Because HUMAN is an open-source app, investigate the official open-source SIWC client flow before deploying a relay:
+- use the system browser (Chrome Custom Tabs), never an embedded WebView;
+- use OAuth PKCE, fresh state and nonce, validate ID token and granted scopes;
+- persist the stable opaque ext_agent_host_id before first sign-in;
+- store tokens in Android Keystore-backed encrypted storage;
+- request only documented identity and Responses API scopes;
+- call Responses API only when the granted token actually includes the required inference permission;
+- send store:false where supported and do not assume this gives access to ChatGPT conversation history;
+- support revocation, expiry, logout, and local-only fallback.
+
+Native mobile documentation describes direct app callbacks and public clients, but also notes OpenAI has no dedicated Android SDK/sample for this flow and standard OAuth app review applies. Implement only against the published open-source client contract and validate the app registration/flow in a real test account.
+
+### Routing decision
+
+1. First choice: official SIWC open-source ChatGPT-plan inference if account eligibility and app registration permit it.
+2. If the account is not eligible (currently Go is not listed in the quickstart's Plus/Pro eligibility statement), keep local Qwen as default and offer an optional server-side OpenAI API relay. API billing is separate from ChatGPT Go.
+3. Do not put an OpenAI API key in the APK. OpenAI explicitly prohibits embedding API keys in mobile apps.
+4. The Cloudflare Worker remains an optional API-key relay, not a prerequisite for the SIWC open-source flow.
