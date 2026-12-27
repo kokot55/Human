@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
             out.append(item).append('\\n');
         }
         if(count==0)out.append("Začátek konverzace.\\n");
-        out.append("Odpověz na poslední zprávu uživatele: ").append(latest);
+        out.append("Odpověz na poslední zprávu uživatele.");
         return out.toString();
     }
     private void runLocalModel(String prompt){
