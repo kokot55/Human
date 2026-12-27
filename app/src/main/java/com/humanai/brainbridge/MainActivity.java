@@ -294,6 +294,25 @@ public class MainActivity extends Activity {
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,MODEL);
         });
         panel("Lokální LLM","Engine llama.cpp běží na CPU ARM64. Doporučený začátek: Qwen2.5-0.5B-Instruct GGUF Q4, kontext 1024, 2 CPU vlákna. Model není součástí APK.");
+        action("Stáhnout doporučený offline model (398 MB)",()->{
+            state="Stahuji a ověřuji GGUF model…";
+            Toast.makeText(this,"Stahování modelu začalo. Nech aplikaci otevřenou a použij Wi-Fi.",Toast.LENGTH_LONG).show();
+            ModelDownloader.download(this,new ModelDownloader.Callback(){
+                public void onProgress(String status){state=status;}
+                public void onComplete(android.net.Uri modelUri,String error){
+                    if(isFinishing()||isDestroyed())return;
+                    if(error!=null){
+                        state="Stažení modelu selhalo: "+error;
+                        Toast.makeText(MainActivity.this,state,Toast.LENGTH_LONG).show();
+                    }else{
+                        getSharedPreferences(PREFS,0).edit().putString("model_uri",modelUri.toString()).putString("ai_mode","local").apply();
+                        state="Offline model stažen a ověřen. Je připraven k prvnímu načtení.";
+                        Toast.makeText(MainActivity.this,"Model Qwen 0.5B je připraven.",Toast.LENGTH_LONG).show();
+                    }
+                    show("Nastavení");
+                }
+            });
+        });
         panel("ChatGPT MCP konektor",connectorStatus+"\nTelefon musí být online a HUMAN musí být otevřený, aby přijal zprávy.");
         EditText bridgeUrl=new EditText(this);bridgeUrl.setSingleLine(true);bridgeUrl.setTextColor(WHITE);bridgeUrl.setHintTextColor(MUTED);bridgeUrl.setHint("https://název.workers.dev");bridgeUrl.setText(getSharedPreferences(PREFS,0).getString("bridge_url",""));content.addView(bridgeUrl,new LinearLayout.LayoutParams(-1,-2));
         EditText bridgeToken=new EditText(this);bridgeToken.setSingleLine(true);bridgeToken.setTextColor(WHITE);bridgeToken.setHintTextColor(MUTED);bridgeToken.setHint("Token zařízení (DEVICE_TOKEN)");bridgeToken.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD );bridgeToken.setText(getSharedPreferences(PREFS,0).getString("bridge_token",""));content.addView(bridgeToken,new LinearLayout.LayoutParams(-1,-2));
