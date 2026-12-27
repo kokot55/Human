@@ -14,7 +14,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
-import android.view.Gravity;
+import android.view.Gravity;\nimport android.view.MotionEvent;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -104,7 +104,21 @@ public class MainActivity extends Activity {
         panel("Stav",state+"\n\nLokální jazykový model není připojen. Aplikace nebude předstírat odpovědi AI.");
         Button talk=button("●  KLEPNI A MLUV");talk.setTextSize(17);talk.setTextColor(BG);
         talk.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
-        content.addView(talk,new LinearLayout.LayoutParams(-1,dp(72)));talk.setOnClickListener(v->startListening());
+        content.addView(talk,new LinearLayout.LayoutParams(-1,dp(72)));talk.setOnTouchListener((v,event)->{
+            switch(event.getAction()){
+                case MotionEvent.ACTION_DOWN:
+                    v.setPressed(true);
+                    startListening();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.setPressed(false);
+                    stopListening();
+                    return true;
+                default:
+                    return true;
+            }
+        });
         action("Zastavit poslech / řeč",()->stopAudio());
         panel("Přepis",transcript.isEmpty()?"Zatím žádný přepis.":transcript);
         panel("Odpověď",reply.isEmpty()?"Vyber GGUF model v Nastavení a potom použij hlasové tlačítko.":reply);
@@ -179,6 +193,12 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){
         super.onRequestPermissionsResult(request,p,g);
         if(request==MIC){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startListening();else{state="Mikrofon není povolen.";show("Rozhovor");}}
+    }
+    private void stopListening(){
+        if(recognizer!=null){
+            try{recognizer.stopListening();state="Dokončuji přepis…";}
+            catch(Exception e){state="Poslech ukončen.";}
+        }
     }
     private void stopAudio(){if(recognizer!=null)recognizer.cancel();if(tts!=null)tts.stop();state="Zastaveno";show("Rozhovor");}
     private String bluetoothStatus(){
