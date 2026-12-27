@@ -15,6 +15,7 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -30,6 +31,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady=false;
     private String page="Rozhovor", state="Připraveno", transcript="", reply="";
     private final ArrayList<String> history=new ArrayList<>();
+    private EditText messageInput;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -104,7 +106,36 @@ public class MainActivity extends Activity {
         panel("Stav",state+"\n\nLokální jazykový model není připojen. Aplikace nebude předstírat odpovědi AI.");
         Button talk=button("●  KLEPNI A MLUV");talk.setTextSize(17);talk.setTextColor(BG);
         talk.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
-        content.addView(talk,new LinearLayout.LayoutParams(-1,dp(72)));talk.setOnClickListener(v->startListening());
+        content.addView(talk,new LinearLayout.LayoutParams(-1,dp(72)));talk.setOnTouchListener((v,event)->{
+            switch(event.getAction()){
+                case MotionEvent.ACTION_DOWN:
+                    v.setPressed(true);
+                    startListening();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.setPressed(false);
+                    stopListening();
+                    return true;
+                default:
+                    return true;
+            }
+        });
+        LinearLayout composer=new LinearLayout(this);
+        composer.setOrientation(LinearLayout.VERTICAL);
+        composer.setPadding(0,dp(12),0,dp(8));
+        messageInput=new EditText(this);
+        messageInput.setSingleLine(false);
+        messageInput.setMinLines(2);
+        messageInput.setTextColor(WHITE);
+        messageInput.setHintTextColor(MUTED);
+        messageInput.setHint("Napiš zprávu pro lokální Qwen…");
+        messageInput.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        composer.addView(messageInput,new LinearLayout.LayoutParams(-1,-2));
+        Button send=button("Odeslat do lokální AI");
+        composer.addView(send,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(composer);
+        send.setOnClickListener(v->sendTypedMessage());
         action("Zastavit poslech / řeč",()->stopAudio());
         panel("Přepis",transcript.isEmpty()?"Zatím žádný přepis.":transcript);
         panel("Odpověď",reply.isEmpty()?"Vyber GGUF model v Nastavení a potom použij hlasové tlačítko.":reply);
@@ -155,8 +186,20 @@ public class MainActivity extends Activity {
             out.append(item).append('\n');
         }
         if(count==0)out.append("Začátek konverzace.\n");
+        out.append("Poslední zpráva uživatele: ").append(latest).append("\n");
         out.append("Odpověz na poslední zprávu uživatele.");
         return out.toString();
+    }
+    private void sendTypedMessage(){
+        if(messageInput==null)return;
+        String value=messageInput.getText().toString().trim();
+        if(value.isEmpty())return;
+        transcript=value;
+        addHistory("Já: "+value);
+        messageInput.setText("");
+        state="Zpráva předána lokálnímu modelu…";
+        show("Rozhovor");
+        runLocalModel(value);
     }
     private void runLocalModel(String prompt){
         String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
@@ -179,6 +222,12 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){
         super.onRequestPermissionsResult(request,p,g);
         if(request==MIC){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startListening();else{state="Mikrofon není povolen.";show("Rozhovor");}}
+    }
+    private void stopListening(){
+        if(recognizer!=null){
+            try{recognizer.stopListening();state="Dokončuji přepis…";}
+            catch(Exception e){state="Poslech ukončen.";}
+        }
     }
     private void stopAudio(){if(recognizer!=null)recognizer.cancel();if(tts!=null)tts.stop();state="Zastaveno";show("Rozhovor");}
     private String bluetoothStatus(){
