@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         getSharedPreferences(PREFS,0).edit().putString("history_json",a.toString()).apply();
     }
     private void addHistory(String item){
-        history.add(0,java.text.DateFormat.getDateTimeInstance().format(new Date())+"\\n"+item);
+        history.add(0,java.text.DateFormat.getDateTimeInstance().format(new Date())+"\n"+item);
         while(history.size()>200)history.remove(history.size()-1);
         saveHistory();
     }
@@ -131,7 +131,8 @@ public class MainActivity extends Activity {
                     ArrayList<String> r=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     transcript=r==null||r.isEmpty()?"":r.get(0);
                     if(!transcript.isEmpty())addHistory("Já: "+transcript);
-                    state="Přepis dokončen; spouštím lokální GGUF model…";show("Rozhovor");\n                    runLocalModel(transcript);
+                    state="Přepis dokončen; spouštím lokální GGUF model…";show("Rozhovor");
+                    runLocalModel(transcript);
                 }
                 public void onPartialResults(Bundle b){}
                 public void onEvent(int e,Bundle b){}
@@ -145,15 +146,15 @@ public class MainActivity extends Activity {
     }
     private String recentConversationPrompt(String latest){
         StringBuilder out=new StringBuilder();
-        out.append("Dosavadní konverzace:\\n");
+        out.append("Dosavadní konverzace:\n");
         int count=Math.min(history.size(),8);
         for(int i=count-1;i>=0;i--){
             String item=history.get(i);
-            int split=item.indexOf('\\n');
+            int split=item.indexOf('\n');
             if(split>=0)item=item.substring(split+1);
-            out.append(item).append('\\n');
+            out.append(item).append('\n');
         }
-        if(count==0)out.append("Začátek konverzace.\\n");
+        if(count==0)out.append("Začátek konverzace.\n");
         out.append("Odpověz na poslední zprávu uživatele.");
         return out.toString();
     }
