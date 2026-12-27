@@ -143,10 +143,24 @@ public class MainActivity extends Activity {
             recognizer.startListening(i);
         }catch(Exception e){state="On-device rozpoznávání nelze spustit.";show("Rozhovor");}
     }
+    private String recentConversationPrompt(String latest){
+        StringBuilder out=new StringBuilder();
+        out.append("Dosavadní konverzace:\\n");
+        int count=Math.min(history.size(),8);
+        for(int i=count-1;i>=0;i--){
+            String item=history.get(i);
+            int split=item.indexOf('\\n');
+            if(split>=0)item=item.substring(split+1);
+            out.append(item).append('\\n');
+        }
+        if(count==0)out.append("Začátek konverzace.\\n");
+        out.append("Odpověz na poslední zprávu uživatele: ").append(latest);
+        return out.toString();
+    }
     private void runLocalModel(String prompt){
         String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
         state="Načítám / spouštím lokální model…";
-        LlmBridge.generate(this,uri,prompt,(result,error)->{
+        LlmBridge.generate(this,uri,recentConversationPrompt(prompt),(result,error)->{
             if(isFinishing()||isDestroyed())return;
             if(error!=null){
                 reply="Chyba lokálního modelu: "+error;
