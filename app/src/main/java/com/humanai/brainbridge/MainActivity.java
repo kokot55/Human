@@ -234,9 +234,24 @@ public class MainActivity extends Activity {
         String mode=getSharedPreferences(PREFS,0).getString("ai_mode","local");
         state="Offline AI v telefonu zpracovává zprávu…";
         if(mode.equals("online")){
-            reply="Online ChatGPT zatím není autorizované ani připojené. Zpráva nebyla odeslána. Přepni na OFFLINE AI, nebo nejprve dokončíme online přihlášení/relay.";
-            state="Online režim čeká na autorizaci.";
+            String relay=getSharedPreferences(PREFS,0).getString("chat_relay_url","https://human-chatgpt-relay.ferigulykas.workers.dev");
+            String token=getSharedPreferences(PREFS,0).getString("chat_device_token","");
+            if(token.isEmpty()){
+                reply="Online relay je nasazený, ale chybí DEVICE_TOKEN. Nastav ho v Cloudflare Worker Secrets a vlož stejnou hodnotu do nastavení aplikace.";
+                state="Online ChatGPT čeká na autorizaci zařízení.";
+                show("Rozhovor");
+                return;
+            }
+            state="Odesílám zprávu přes zabezpečený Cloudflare relay…";
+            reply="Čekám na odpověď online AI…";
             show("Rozhovor");
+            OnlineChatClient.sendAsync(relay,token,prompt,(result,error)->{
+                if(isFinishing()||isDestroyed())return;
+                if(error!=null){reply="Online ChatGPT: "+error;state="Online požadavek se nezdařil.";}
+                else{reply=result.getText();state="Odpověď přijata přes OpenAI API.";addHistory("AI / OpenAI API: "+reply);}
+                if(ttsReady&&tts!=null&&!reply.isEmpty())tts.speak(reply,TextToSpeech.QUEUE_FLUSH,null,"human-online-answer");
+                show("Rozhovor");
+            });
             return;
         }
                 String uri=getSharedPreferences(PREFS,0).getString("model_uri",null);
@@ -313,6 +328,10 @@ public class MainActivity extends Activity {
                 }
             });
         });
+        panel("Přímý online chat s OpenAI API","Tento relay je oddělený od MCP konektoru. API klíč zůstává uložený jako Cloudflare Worker Secret; do telefonu patří pouze samostatný DEVICE_TOKEN.");
+        EditText chatRelay=new EditText(this);chatRelay.setSingleLine(true);chatRelay.setTextColor(WHITE);chatRelay.setHintTextColor(MUTED);chatRelay.setHint("https://human-chatgpt-relay.ferigulykas.workers.dev");chatRelay.setText(getSharedPreferences(PREFS,0).getString("chat_relay_url","https://human-chatgpt-relay.ferigulykas.workers.dev"));content.addView(chatRelay,new LinearLayout.LayoutParams(-1,-2));
+        EditText chatToken=new EditText(this);chatToken.setSingleLine(true);chatToken.setTextColor(WHITE);chatToken.setHintTextColor(MUTED);chatToken.setHint("DEVICE_TOKEN pro online chat");chatToken.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);chatToken.setText(getSharedPreferences(PREFS,0).getString("chat_device_token",""));content.addView(chatToken,new LinearLayout.LayoutParams(-1,-2));
+        action("Uložit online ChatGPT připojení",()->{String u=chatRelay.getText().toString().trim();String t=chatToken.getText().toString().trim();if(!u.startsWith("https://")||t.isEmpty()){Toast.makeText(this,"Zadej HTTPS relay URL a DEVICE_TOKEN.",Toast.LENGTH_LONG).show();return;}getSharedPreferences(PREFS,0).edit().putString("chat_relay_url",u).putString("chat_device_token",t).apply();Toast.makeText(this,"Online relay nastavení uloženo.",Toast.LENGTH_SHORT).show();show("Nastavení");});
         panel("ChatGPT MCP konektor",connectorStatus+"\nTelefon musí být online a HUMAN musí být otevřený, aby přijal zprávy.");
         EditText bridgeUrl=new EditText(this);bridgeUrl.setSingleLine(true);bridgeUrl.setTextColor(WHITE);bridgeUrl.setHintTextColor(MUTED);bridgeUrl.setHint("https://název.workers.dev");bridgeUrl.setText(getSharedPreferences(PREFS,0).getString("bridge_url",""));content.addView(bridgeUrl,new LinearLayout.LayoutParams(-1,-2));
         EditText bridgeToken=new EditText(this);bridgeToken.setSingleLine(true);bridgeToken.setTextColor(WHITE);bridgeToken.setHintTextColor(MUTED);bridgeToken.setHint("Token zařízení (DEVICE_TOKEN)");bridgeToken.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD );bridgeToken.setText(getSharedPreferences(PREFS,0).getString("bridge_token",""));content.addView(bridgeToken,new LinearLayout.LayoutParams(-1,-2));
