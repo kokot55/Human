@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        bridgeConnector = new BridgeConnector();
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         loadHistory();
         buildShell(); show(page);
