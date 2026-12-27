@@ -10,4 +10,4 @@ MCP_SERVER_URL = "https://human-brain-bridge.ferigulykas.workers.dev/mcp"
 
 [[kv_namespaces]]
 binding = "OAUTH_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "bcc9e70bf7f5449e8e58ea603668d988"
