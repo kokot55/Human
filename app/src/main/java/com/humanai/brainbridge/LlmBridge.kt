@@ -97,7 +97,10 @@ object LlmBridge {
         }
         val destination = File(dir, "active-model.gguf")
         val temp = File(dir, "active-model.gguf.part")
-        val maxBytes = 800L * 1024L * 1024L
+        // Allow larger local GGUF files while retaining a hard upper bound.
+        val maxBytes = 2L * 1024L * 1024L * 1024L
+        val reserveBytes = 256L * 1024L * 1024L
+        val availableAtStart = StatFs(context.filesDir.absolutePath).availableBytes
         try {
             context.contentResolver.openInputStream(uri)?.buffered()?.use { input ->
                 val magic = ByteArray(4)
@@ -113,11 +116,10 @@ object LlmBridge {
                         if (count < 0) break
                         copied += count
                         if (copied > maxBytes) {
-                            throw IllegalArgumentException("Model je větší než bezpečný limit 800 MB pro tento telefon.")
+                            throw IllegalArgumentException("Model překračuje maximální podporovanou velikost 2 GB.")
                         }
-                        val free = StatFs(context.filesDir.absolutePath).availableBytes
-                        if (copied > free) {
-                            throw IllegalStateException("V telefonu není dost volného místa pro import modelu.")
+                        if (copied + reserveBytes > availableAtStart) {
+                            throw IllegalStateException("Pro import modelu není dost volného místa. Uvolni místo alespoň na velikost modelu plus 256 MB rezervy.")
                         }
                         output.write(buffer, 0, count)
                     }
