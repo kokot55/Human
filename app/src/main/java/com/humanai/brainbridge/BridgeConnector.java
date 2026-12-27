@@ -17,7 +17,8 @@ final class BridgeConnector {
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean running = false;
     private String baseUrl, token;
-    private Listener listener;\n    private ScheduledFuture<?> pollTask;
+    private Listener listener;
+    private ScheduledFuture<?> pollTask;
 
     synchronized void start(String url, String bearer, Listener callback) {
         stop();
