@@ -30,9 +30,10 @@ async function sessionUser(request, env) {
     return data.exp > Date.now() ? { id: data.sub, name: "HUMAN owner" } : null;
   } catch { return null; }
 }
+const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const page = (title, body) => new Response("<!doctype html><html lang='cs'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+title+"</title><style>body{font:16px system-ui;background:#10131b;color:#f5f7fb;max-width:560px;margin:10vh auto;padding:24px}input,button{font:inherit;padding:12px;width:100%;margin:8px 0;border-radius:8px}button{background:#45aef5;border:0;color:#06111b;font-weight:700}section{background:#202633;padding:22px;border-radius:14px}small{color:#aab4c3}</style><section><h2>"+title+"</h2>"+body+"</section></html>", { headers: { "content-type":"text/html; charset=utf-8", "cache-control":"no-store", "x-frame-options":"DENY", "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" }});
 async function login(request, env) {
-  if (request.method === "GET") return page("Přihlášení HUMAN", "<p>Přihlášení vlastníka před udělením přístupu MCP klientovi.</p><form method='post'><label>Vlastnické heslo</label><input type='password' name='password' required autocomplete='current-password'><input type='hidden' name='return' value='"+(new URL(request.url).searchParams.get("return") || "/")+"'><button>Přihlásit</button></form><small>Heslo se ověřuje pouze na tomto Workeru.</small>");
+  if (request.method === "GET") return page("Přihlášení HUMAN", "<p>Přihlášení vlastníka před udělením přístupu MCP klientovi.</p><form method='post'><label>Vlastnické heslo</label><input type='password' name='password' required autocomplete='current-password'><input type='hidden' name='return' value='"+esc(new URL(request.url).searchParams.get("return") || "/")+"'><button>Přihlásit</button></form><small>Heslo se ověřuje pouze na tomto Workeru.</small>");
   const form = await request.formData();
   const supplied = String(form.get("password") || "");
   if (!env.OWNER_PASSWORD || supplied.length < 1 || supplied !== env.OWNER_PASSWORD) return page("Přihlášení odmítnuto", "<p>Nesprávné heslo.</p><a href='/login'>Zkusit znovu</a>");
@@ -52,7 +53,7 @@ async function authorize(request, env) {
     const consent = await oauth.beginConsent(authRequest);
     consent.headers.set("Content-Type","text/html; charset=utf-8");
     consent.headers.set("Cache-Control","no-store");
-    return new Response(await page("Povolit přístup HUMAN", "<p>Aplikace <b>"+details.clientName+"</b> žádá o přístup.</p><p>Přístup bude předán hostiteli: <b>"+details.redirectHost+"</b></p><form method='post'><input type='hidden' name='handle' value='"+consent.handle+"'>"+details.scope.map(s=>"<label><input style='width:auto' type='checkbox' name='scope' value='"+s+"' checked> "+s+"</label>").join("<br>")+"<button name='decision' value='approve'>Povolit</button><button name='decision' value='deny'>Odmítnout</button></form>"),{headers:consent.headers});
+    return new Response(await page("Povolit přístup HUMAN", "<p>Aplikace <b>"+esc(details.clientName)+"</b> žádá o přístup.</p><p>Přístup bude předán hostiteli: <b>"+esc(details.redirectHost)+"</b></p><form method='post'><input type='hidden' name='handle' value='"+consent.handle+"'>"+details.scope.map(s=>"<label><input style='width:auto' type='checkbox' name='scope' value='"+s+"' checked> "+s+"</label>").join("<br>")+"<button name='decision' value='approve'>Povolit</button><button name='decision' value='deny'>Odmítnout</button></form>"),{headers:consent.headers});
   }
   const form = await request.formData();
   const handle = String(form.get("handle") || "");
