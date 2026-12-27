@@ -1,0 +1,182 @@
+package com.humanai.brainbridge;
+
+import android.Manifest;
+import android.app.Activity;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.view.Gravity;
+import android.widget.*;
+import java.util.*;
+
+public class MainActivity extends Activity {
+    private static final int MIC=71, MODEL=72;
+    private static final String PREFS="local_private_settings";
+    private static final int BG=0xFF101318, PANEL=0xFF1A2029, BLUE=0xFF48B7FF, WHITE=0xFFF4F7FB, MUTED=0xFFABB5C2;
+    private LinearLayout root, content, nav;
+    private SpeechRecognizer recognizer;
+    private TextToSpeech tts;
+    private boolean ttsReady=false;
+    private String page="Rozhovor", state="Připraveno", transcript="", reply="";
+    private final ArrayList<String> history=new ArrayList<>();
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        buildShell(); show(page);
+        tts=new TextToSpeech(this, status -> {
+            if(status==TextToSpeech.SUCCESS) {
+                int r=tts.setLanguage(new Locale("cs","CZ"));
+                ttsReady=r!=TextToSpeech.LANG_MISSING_DATA && r!=TextToSpeech.LANG_NOT_SUPPORTED;
+            }
+        });
+    }
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private TextView text(String s,float size,int color,boolean bold){
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        t.setGravity(Gravity.CENTER_VERTICAL); t.setTypeface(null,bold?Typeface.BOLD:Typeface.NORMAL);
+        t.setPadding(dp(2),dp(5),dp(2),dp(5)); return t;
+    }
+    private Button button(String s){
+        Button b=new Button(this); b.setText(s); b.setTextColor(WHITE); b.setAllCaps(false);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(PANEL)); return b;
+    }
+    private void buildShell(){
+        root=new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(BG); setContentView(root);
+        TextView brand=text("HUMAN × AI  /  BRAIN BRIDGE",15,WHITE,true);
+        brand.setPadding(dp(20),dp(18),dp(18),dp(8)); root.addView(brand);
+        TextView privacy=text("LOKÁLNĚ • BEZ ÚČTU • BEZ SÍTĚ",11,BLUE,true);
+        privacy.setPadding(dp(20),0,dp(16),dp(12)); root.addView(privacy);
+        ScrollView scroll=new ScrollView(this); content=new LinearLayout(this); content.setOrientation(1);
+        content.setPadding(dp(18),dp(10),dp(18),dp(20)); scroll.addView(content);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        nav=new LinearLayout(this); nav.setPadding(dp(6),dp(6),dp(6),dp(8)); nav.setBackgroundColor(PANEL); root.addView(nav);
+        for(String p:new String[]{"Rozhovor","Zvuk","Historie","Nastavení","Diagnostika"}){
+            Button b=button(p); b.setTextSize(10); nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+            b.setOnClickListener(v->show(p));
+        }
+    }
+    private void heading(String h,String sub){content.addView(text(h,23,WHITE,true));content.addView(text(sub,14,MUTED,false));}
+    private void panel(String h,String body){
+        LinearLayout box=new LinearLayout(this); box.setOrientation(1); box.setPadding(dp(14),dp(10),dp(14),dp(10)); box.setBackgroundColor(PANEL);
+        box.addView(text(h,16,BLUE,true)); TextView d=text(body,14,WHITE,false); d.setGravity(Gravity.TOP); box.addView(d);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);content.addView(box,lp);
+    }
+    private void action(String label,Runnable run){
+        Button b=button(label); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);
+        content.addView(b,lp);b.setOnClickListener(v->run.run());
+    }
+    private void show(String p){
+        page=p;content.removeAllViews();
+        switch(p){case "Zvuk":audioPage();break;case "Historie":historyPage();break;case "Nastavení":settingsPage();break;case "Diagnostika":diagnosticsPage();break;default:conversation();}
+    }
+    private void conversation(){
+        heading("Hlasový most","Čeština • push-to-talk • zpracování v zařízení");
+        panel("Stav",state+"\n\nLokální jazykový model není připojen. Aplikace nebude předstírat odpovědi AI.");
+        Button talk=button("●  KLEPNI A MLUV");talk.setTextSize(17);talk.setTextColor(BG);
+        talk.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        content.addView(talk,new LinearLayout.LayoutParams(-1,dp(72)));talk.setOnClickListener(v->startListening());
+        action("Zastavit poslech / řeč",()->stopAudio());
+        panel("Přepis",transcript.isEmpty()?"Zatím žádný přepis.":transcript);
+        panel("Odpověď",reply.isEmpty()?"Lokální LLM není nakonfigurován.":reply);
+        panel("Soukromí","Rozpoznávání používá pouze Android on-device službu, pokud je dostupná. Bez ní se aplikace zastaví; žádný online fallback.");
+    }
+    private void startListening(){
+        if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
+            state="On-device rozpoznávání není dostupné.";show("Rozhovor");return;
+        }
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);return;
+        }
+        try{
+            if(recognizer!=null)recognizer.destroy();
+            recognizer=SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener(){
+                public void onReadyForSpeech(Bundle b){state="Naslouchám…";}
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float f){}
+                public void onBufferReceived(byte[] b){}
+                public void onEndOfSpeech(){state="Zpracovávám místně…";}
+                public void onError(int e){state="Rozpoznávání selhalo ("+e+"). Ověřte offline češtinu.";show("Rozhovor");}
+                public void onResults(Bundle b){
+                    ArrayList<String> r=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    transcript=r==null||r.isEmpty()?"":r.get(0);
+                    if(!transcript.isEmpty())history.add("Já: "+transcript);
+                    state="Přepis dokončen; lokální LLM není nakonfigurován.";show("Rozhovor");
+                }
+                public void onPartialResults(Bundle b){}
+                public void onEvent(int e,Bundle b){}
+            });
+            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+            recognizer.startListening(i);
+        }catch(Exception e){state="On-device rozpoznávání nelze spustit.";show("Rozhovor");}
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] p,int[] g){
+        super.onRequestPermissionsResult(request,p,g);
+        if(request==MIC){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)startListening();else{state="Mikrofon není povolen.";show("Rozhovor");}}
+    }
+    private void stopAudio(){if(recognizer!=null)recognizer.cancel();if(tts!=null)tts.stop();state="Zastaveno";show("Rozhovor");}
+    private String bluetoothStatus(){
+        if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED)return "Oprávnění Bluetooth nebylo uděleno; ověřte připojení v nastavení Androidu.";
+        try{BluetoothManager m=getSystemService(BluetoothManager.class);BluetoothAdapter a=m==null?null:m.getAdapter();return a!=null&&a.isEnabled()?"Bluetooth zapnutý. Konkrétní audio trasu je nutné ověřit na zařízení.":"Bluetooth vypnutý nebo adaptér nedostupný.";}
+        catch(Exception e){return "Stav Bluetooth nedostupný.";}
+    }
+    private void audioPage(){
+        heading("Zařízení a zvuk","SOLIX Nexus ANC jsou běžná Bluetooth sluchátka.");
+        panel("Bluetooth",bluetoothStatus());
+        panel("Audio trasa","Vstup i výstup řídí Android. HFP mikrofon a multifunkční tlačítko nebyly na konkrétních sluchátkách ověřeny.");
+        action("Otevřít nastavení Bluetooth",()->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
+        panel("Náhradní ovládání","Použijte tlačítko push-to-talk v aplikaci, pokud tlačítko sluchátek Android nepředá jako standardní media key.");
+    }
+    private void historyPage(){
+        heading("Historie","Lokální záznamy této relace.");
+        if(history.isEmpty())panel("Zatím prázdné","Trvalé ukládání historie není implementováno.");
+        else for(String s:history)panel("Záznam",s);
+        action("Smazat historii",()->{history.clear();transcript="";reply="";show("Historie");});
+    }
+    private void settingsPage(){
+        heading("Nastavení","Soukromí a lokální model");
+        panel("Jazyk","Čeština (cs-CZ), pokud ji podporuje offline rozpoznávač Androidu.");
+        panel("Offline režim","Manifest neobsahuje INTERNET permission. Žádný účet, cloudové AI ani telemetrie.");
+        panel("Český hlas","Dostupnost offline TTS závisí na instalovaných hlasových datech. Pohlaví hlasu není zaručeno.");
+        action("Vybrat místní model GGUF",()->{
+            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,MODEL);
+        });
+        panel("Lokální LLM","Výběr GGUF souboru zatím pouze uloží URI. Inference runtime není implementován.");
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==MODEL&&result==RESULT_OK&&data!=null){
+            getSharedPreferences(PREFS,0).edit().putString("model_uri",data.getData().toString()).apply();
+            Toast.makeText(this,"URI uloženo. Model zatím nelze spustit.",Toast.LENGTH_LONG).show();
+        }
+    }
+    private String ttsInfo(){
+        if(!ttsReady||tts==null)return "Český TTS hlas není potvrzen. Zkontrolujte offline hlasová data Androidu.";
+        try{Set<Voice> vs=tts.getVoices();if(vs!=null)for(Voice v:vs)if(v.getLocale().getLanguage().equals("cs")&&!v.isNetworkConnectionRequired())return "Offline český hlas: "+v.getName()+". Pohlaví není potvrzeno.";}
+        catch(Exception ignored){}
+        return "Offline český hlas nebyl nalezen.";
+    }
+    private void diagnosticsPage(){
+        heading("Diagnostika","Dostupnost závisí na Android ROM a hlasových balíčcích.");
+        panel("On-device ASR",Build.VERSION.SDK_INT>=31&&SpeechRecognizer.isOnDeviceRecognitionAvailable(this)?"Android uvádí on-device rozpoznávač; češtinu je nutné ověřit.":"On-device rozpoznávač API není dostupný.");
+        panel("Offline TTS",ttsInfo());
+        panel("Lokální LLM","Není implementován.");
+        panel("SOLIX tlačítko","Nepotvrzeno bez testu na fyzických sluchátkách.");
+        panel("EEG / NAOX","Není integrováno; SOLIX Nexus ANC není EEG zařízení.");
+        panel("Síť","Aplikace nemá INTERNET permission.");
+    }
+    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();super.onDestroy();}
+}
