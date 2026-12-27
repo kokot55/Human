@@ -31,7 +31,10 @@ public class MainActivity extends Activity {
     private boolean ttsReady=false;
     private String page="Rozhovor", state="Připraveno", transcript="", reply="";
     private final ArrayList<String> history=new ArrayList<>();
-    private EditText messageInput;\n    private BridgeConnector bridgeConnector;\n    private String connectorStatus="Konektor není nastaven.";\n    private boolean activityResumed=false;
+    private EditText messageInput;
+    private BridgeConnector bridgeConnector;
+    private String connectorStatus="Konektor není nastaven.";
+    private boolean activityResumed=false;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
