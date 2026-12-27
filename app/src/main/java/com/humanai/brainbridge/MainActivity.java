@@ -211,8 +211,9 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(request==MODEL&&result==RESULT_OK&&data!=null){
+            try { getContentResolver().takePersistableUriPermission(data.getData(), data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)); } catch (SecurityException ignored) {}
             getSharedPreferences(PREFS,0).edit().putString("model_uri",data.getData().toString()).apply();
-            Toast.makeText(this,"URI uloženo. Model zatím nelze spustit.",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"Model vybrán. Při první otázce se importuje a načte.",Toast.LENGTH_LONG).show();
         }
     }
     private String ttsInfo(){
