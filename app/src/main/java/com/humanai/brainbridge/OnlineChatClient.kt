@@ -42,11 +42,19 @@ object OnlineChatClient {
                 val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText().take(64000) }.orEmpty()
                 if (status !in 200..299) {
                     val json = try { JSONObject(body) } catch (_: Exception) { JSONObject() }
+                    val upstreamCode = json.optString("code").takeIf { it.isNotBlank() && it != "null" }
+                    val upstreamType = json.optString("type").takeIf { it.isNotBlank() && it != "null" }
+                    val upstreamStatus = if (json.has("status")) json.optInt("status") else 0
+                    val details = buildString {
+                        if (upstreamStatus > 0) append("OpenAI HTTP ").append(upstreamStatus)
+                        if (upstreamCode != null) { if (isNotEmpty()) append("; "); append("code=").append(upstreamCode) }
+                        if (upstreamType != null) { if (isNotEmpty()) append("; "); append("type=").append(upstreamType) }
+                    }
                     val error = when (status) {
                         401 -> "Cloudflare odmítl DEVICE_TOKEN (HTTP 401)."
                         403 -> "Cloudflare zakázal přístup (HTTP 403)."
                         429 -> "Příliš mnoho požadavků (HTTP 429)."
-                        502 -> "OpenAI API požadavek selhal; zkontroluj API projekt, kredit a model (HTTP 502)."
+                        502 -> "OpenAI API požadavek selhal (HTTP 502)." + if (details.isNotBlank()) " $details" else ""
                         503 -> "Na Workeru chybí OPENAI_API_KEY nebo konfigurace modelu (HTTP 503)."
                         else -> "Online požadavek selhal (HTTP $status): " + json.optString("error")
                     }
