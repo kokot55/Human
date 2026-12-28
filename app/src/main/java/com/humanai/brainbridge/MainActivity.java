@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
     private BridgeConnector bridgeConnector;
     private String connectorStatus="Konektor není nastaven.";
     private boolean activityResumed=false;
+    private NeuroAudioEngine neuroAudioEngine;
+    private String neuroAudioStatus="Připraveno: Alpha 10 Hz, 5 minut.";
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -284,11 +286,46 @@ public class MainActivity extends Activity {
         catch(Exception e){return "Stav Bluetooth nedostupný.";}
     }
     private void audioPage(){
-        heading("Zařízení a zvuk","SOLIX Nexus ANC jsou běžná Bluetooth sluchátka.");
+        heading("HUMAN NeuroAudio","Experimentální stereo zvuk • SOLIX Nexus ANC • bez EEG");
+        panel("Profil Alpha · 10 Hz","Levý kanál: 200 Hz\nPravý kanál: 210 Hz\nDélka: 5 minut\nVýstup: stereo PCM 44,1 kHz");
+        panel("Stav experimentu",neuroAudioStatus);
+        panel("Hlasitost a bezpečnost","Digitální amplituda je omezena na 8 % a zvuk má pozvolný náběh i doběh. To není záruka bezpečné akustické hlasitosti (SPL), protože skutečná hlasitost závisí na sluchátkách a telefonu. Začni s nízkou hlasitostí telefonu. Při nepohodlí, bolesti hlavy, závrati nebo úzkosti experiment zastav.");
+        action("Spustit Alpha experiment – 5 minut",()->{
+            if(neuroAudioEngine!=null&&neuroAudioEngine.isRunning()){
+                Toast.makeText(this,"Experiment už běží.",Toast.LENGTH_SHORT).show();return;
+            }
+            if(neuroAudioEngine==null)neuroAudioEngine=new NeuroAudioEngine();
+            neuroAudioStatus="Přehrávání: 200 Hz vlevo / 210 Hz vpravo.";
+            show("Zvuk");
+            boolean ok=neuroAudioEngine.startFiveMinutes(reason->runOnUiThread(()->{
+                neuroAudioStatus=reason;
+                if("Zvuk".equals(page))show("Zvuk");
+            }));
+            if(!ok){neuroAudioStatus="AudioTrack nelze inicializovat. Zkontroluj zvukový výstup.";show("Zvuk");}
+        });
+        action("Zastavit experiment",()->{
+            if(neuroAudioEngine!=null)neuroAudioEngine.stop();
+            neuroAudioStatus="Uživatel zastavil experiment.";
+            show("Zvuk");
+        });
+        content.addView(text("Po experimentu – subjektivní hodnocení",16,BLUE,true));
+        content.addView(text("Jak se právě cítíš? Hodnocení 1–10 (1 = velmi nepříjemně, 10 = velmi příjemně).",13,MUTED,false));
+        SeekBar rating=new SeekBar(this);rating.setMax(9);rating.setProgress(4);content.addView(rating,new LinearLayout.LayoutParams(-1,-2));
+        TextView ratingValue=text("Hodnocení: 5 / 10",14,WHITE,true);content.addView(ratingValue);
+        rating.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar s,int progress,boolean user){ratingValue.setText("Hodnocení: "+(progress+1)+" / 10");}
+            public void onStartTrackingTouch(SeekBar s){}
+            public void onStopTrackingTouch(SeekBar s){}
+        });
+        EditText notes=new EditText(this);notes.setTextColor(WHITE);notes.setHintTextColor(MUTED);notes.setHint("Poznámka: nálada, pozornost, pohodlí, vlastní asociace…");notes.setMinLines(2);notes.setGravity(Gravity.TOP);content.addView(notes,new LinearLayout.LayoutParams(-1,-2));
+        action("Uložit subjektivní hodnocení",()->{
+            String note=notes.getText().toString().trim();
+            addHistory("HUMAN NeuroAudio / Alpha 10 Hz / subjektivní hodnocení: "+(rating.getProgress()+1)+"/10"+(note.isEmpty()?"":"\nPoznámka: "+note));
+            Toast.makeText(this,"Hodnocení uloženo v lokální historii.",Toast.LENGTH_SHORT).show();
+        });
+        panel("Poznámka k interpretaci","Jde o binaurální zvukový experiment, nikoli o prokázanou neurostimulaci. Aplikace neměří EEG, neurony ani podvědomí. Záznam zachycuje pouze tvé vlastní subjektivní hodnocení.");
         panel("Bluetooth",bluetoothStatus());
-        panel("Audio trasa","Vstup i výstup řídí Android. HFP mikrofon a multifunkční tlačítko nebyly na konkrétních sluchátkách ověřeny.");
         action("Otevřít nastavení Bluetooth",()->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
-        panel("Náhradní ovládání","Použijte tlačítko push-to-talk v aplikaci, pokud tlačítko sluchátek Android nepředá jako standardní media key.");
     }
     private void historyPage(){
         heading("Historie","Záznamy jsou uloženy pouze v soukromém úložišti aplikace.");
