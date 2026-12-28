@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
         });
     }
     @Override protected void onResume(){ super.onResume(); activityResumed=true; startBridgeConnection(); }
-    @Override protected void onPause(){ activityResumed=false; if(bridgeConnector!=null)bridgeConnector.stop(); super.onPause(); }
+    @Override protected void onPause(){ activityResumed=false; if(neuroAudioEngine!=null)neuroAudioEngine.stop(); if(bridgeConnector!=null)bridgeConnector.stop(); super.onPause(); }
     private void startBridgeConnection(){
         if(!activityResumed||bridgeConnector==null)return;
         String url=getSharedPreferences(PREFS,0).getString("bridge_url","");
@@ -398,5 +398,5 @@ public class MainActivity extends Activity {
         panel("EEG / NAOX","Není integrováno; SOLIX Nexus ANC není EEG zařízení.");
         panel("Síť","HTTPS připojení je použito pouze pro ručně nastavený MCP konektor. Bez konfigurace aplikace nic neposílá.");
     }
-    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();if(bridgeConnector!=null)bridgeConnector.close();LlmBridge.release();super.onDestroy();}
+    @Override protected void onDestroy(){if(neuroAudioEngine!=null)neuroAudioEngine.stop();if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();if(bridgeConnector!=null)bridgeConnector.close();LlmBridge.release();super.onDestroy();}
 }
