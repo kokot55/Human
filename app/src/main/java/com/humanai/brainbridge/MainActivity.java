@@ -321,6 +321,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams waveLp=new LinearLayout.LayoutParams(-1,dp(120));waveLp.topMargin=dp(10);waveLp.bottomMargin=dp(10);content.addView(waveformView,waveLp);
         content.addView(text("Rozdíl kanálů: 10 Hz (při výchozím nastavení)",13,MUTED,false));
 
+        content.addView(text("Pulzní obálka",16,BLUE,true));
+        String[] pulseLabels={"Souvislý zvuk","Jemný pulz 1 Hz","Jemný pulz 2 Hz","Jemný pulz 3 Hz","Jemný pulz 4 Hz"};
+        Spinner pulseMode=new Spinner(this);
+        ArrayAdapter<String> pulseAdapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,pulseLabels);
+        pulseAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        pulseMode.setAdapter(pulseAdapter); pulseMode.setSelection(0); content.addView(pulseMode);
+        content.addView(text("Pulzní režim plynule mění hlasitost v mírném rozsahu; nejde o klinickou stimulaci.",12,MUTED,false));
+
         content.addView(text("Délka experimentu",16,BLUE,true));
         SeekBar duration=new SeekBar(this);duration.setMax(29);duration.setProgress(4);content.addView(duration);
         TextView durationValue=text("5 minut",14,WHITE,true);content.addView(durationValue);
@@ -345,7 +353,9 @@ public class MainActivity extends Activity {
             int minutes=duration.getProgress()+1;
             neuroAudioStatus=String.format(Locale.US,"Přehrávání: %.1f Hz vlevo / %.1f Hz vpravo • rozdíl %.1f Hz • %d min.",left,right,beat,minutes);
             show("Zvuk");
-            boolean ok=neuroAudioEngine.start(left,right,minutes,reason->runOnUiThread(()->{
+            double pulseHz=pulseMode.getSelectedItemPosition();
+            neuroAudioStatus=String.format(Locale.US,"Přehrávání: %.1f / %.1f Hz • rozdíl %.1f Hz • pulz %.0f Hz • %d min.",left,right,beat,pulseHz,minutes);
+            boolean ok=neuroAudioEngine.start(left,right,minutes,pulseHz,reason->runOnUiThread(()->{
                 neuroAudioStatus=reason;
                 if("Zvuk".equals(page))show("Zvuk");
             }));
