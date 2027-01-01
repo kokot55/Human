@@ -111,9 +111,9 @@ public class MainActivity extends Activity {
         content.setPadding(dp(18),dp(10),dp(18),dp(20)); scroll.addView(content);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         nav=new LinearLayout(this); nav.setPadding(dp(6),dp(6),dp(6),dp(8)); nav.setBackgroundColor(PANEL); root.addView(nav);
-        for(String p:new String[]{"Rozhovor","Zvuk","Historie","Nastavení","Diagnostika"}){
+        for(String p:new String[]{"Rozhovor","Zvuk","Historie","Nastavení","Diagnostika","WiFi PRO"}){
             Button b=button(p); b.setTextSize(10); nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
-            b.setOnClickListener(v->show(p));
+            b.setOnClickListener(v->{ if("WiFi PRO".equals(p)) startActivity(new Intent(this, WiFiProActivity.class)); else show(p); });
         }
     }
     private void heading(String h,String sub){content.addView(text(h,23,WHITE,true));content.addView(text(sub,14,MUTED,false));}
