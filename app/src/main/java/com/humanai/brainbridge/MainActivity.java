@@ -286,18 +286,59 @@ public class MainActivity extends Activity {
         catch(Exception e){return "Stav Bluetooth nedostupný.";}
     }
     private void audioPage(){
-        heading("HUMAN NeuroAudio","Experimentální stereo zvuk • SOLIX Nexus ANC • bez EEG");
-        panel("Profil Alpha · 10 Hz","Levý kanál: 200 Hz\nPravý kanál: 210 Hz\nDélka: 5 minut\nVýstup: stereo PCM 44,1 kHz");
+        heading("HUMAN NeuroAudio","Stereo zvukové experimenty • SOLIX Nexus ANC • bez EEG");
+        panel("Jak to funguje","Levý a pravý kanál přehrávají dva samostatné tóny. Rozdíl jejich frekvencí je binaurální rozdíl v Hz. Profily jsou pouze zvukové experimenty; nejde o měření ani prokázanou stimulaci mozku.");
+        LinearLayout presets=new LinearLayout(this);
+        presets.setOrientation(LinearLayout.VERTICAL);
+        presets.setPadding(dp(12),dp(10),dp(12),dp(10));
+        presets.setBackgroundColor(PANEL);
+        presets.addView(text("Předvolby",16,BLUE,true));
+        String[][] profiles={{"Delta · 4 Hz","200","204"},{"Theta · 6 Hz","200","206"},{"Alpha · 10 Hz","200","210"},{"Beta · 20 Hz","200","220"},{"Gamma · 40 Hz","200","240"}};
+        for(String[] profile:profiles){
+            Button b=button(profile[0]);
+            presets.addView(b,new LinearLayout.LayoutParams(-1,-2));
+            b.setOnClickListener(v->{leftFrequency.setText(profile[1]);rightFrequency.setText(profile[2]);updateWaveform();});
+        }
+        LinearLayout.LayoutParams presetLp=new LinearLayout.LayoutParams(-1,-2);presetLp.bottomMargin=dp(12);content.addView(presets,presetLp);
+
+        content.addView(text("Vlastní nastavení tónů (Hz)",16,BLUE,true));
+        LinearLayout channels=new LinearLayout(this);
+        channels.setOrientation(LinearLayout.HORIZONTAL);
+        leftFrequency=frequencyInput("Levý kanál", "200");
+        rightFrequency=frequencyInput("Pravý kanál", "210");
+        LinearLayout leftBox=new LinearLayout(this);leftBox.setOrientation(1);leftBox.addView(text("LEVÝ",11,MUTED,true));leftBox.addView(leftFrequency);
+        LinearLayout rightBox=new LinearLayout(this);rightBox.setOrientation(1);rightBox.addView(text("PRAVÝ",11,MUTED,true));rightBox.addView(rightFrequency);
+        channels.addView(leftBox,new LinearLayout.LayoutParams(0,-2,1));channels.addView(rightBox,new LinearLayout.LayoutParams(0,-2,1));
+        content.addView(channels);
+        waveformView=new WaveformView();
+        LinearLayout.LayoutParams waveLp=new LinearLayout.LayoutParams(-1,dp(120));waveLp.topMargin=dp(10);waveLp.bottomMargin=dp(10);content.addView(waveformView,waveLp);
+        content.addView(text("Rozdíl kanálů: 10 Hz (při výchozím nastavení)",13,MUTED,false));
+
+        content.addView(text("Délka experimentu",16,BLUE,true));
+        SeekBar duration=new SeekBar(this);duration.setMax(29);duration.setProgress(4);content.addView(duration);
+        TextView durationValue=text("5 minut",14,WHITE,true);content.addView(durationValue);
+        duration.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar s,int p,boolean user){durationValue.setText((p+1)+" minut");}
+            public void onStartTrackingTouch(SeekBar s){}
+            public void onStopTrackingTouch(SeekBar s){}
+        });
         panel("Stav experimentu",neuroAudioStatus);
         panel("Hlasitost a bezpečnost","Digitální amplituda je omezena na 8 % a zvuk má pozvolný náběh i doběh. To není záruka bezpečné akustické hlasitosti (SPL), protože skutečná hlasitost závisí na sluchátkách a telefonu. Začni s nízkou hlasitostí telefonu. Při nepohodlí, bolesti hlavy, závrati nebo úzkosti experiment zastav.");
-        action("Spustit Alpha experiment – 5 minut",()->{
+        action("Spustit zvukový experiment",()->{
+            double left=parseFrequency(leftFrequency,"Levý kanál"), right=parseFrequency(rightFrequency,"Pravý kanál");
+            if(Double.isNaN(left)||Double.isNaN(right))return;
+            double beat=Math.abs(right-left);
+            if(left<80||left>1000||right<80||right>1000||beat<1||beat>40){
+                Toast.makeText(this,"Každý tón musí být 80–1000 Hz a rozdíl kanálů 1–40 Hz.",Toast.LENGTH_LONG).show();return;
+            }
             if(neuroAudioEngine!=null&&neuroAudioEngine.isRunning()){
                 Toast.makeText(this,"Experiment už běží.",Toast.LENGTH_SHORT).show();return;
             }
             if(neuroAudioEngine==null)neuroAudioEngine=new NeuroAudioEngine();
-            neuroAudioStatus="Přehrávání: 200 Hz vlevo / 210 Hz vpravo.";
+            int minutes=duration.getProgress()+1;
+            neuroAudioStatus=String.format(Locale.US,"Přehrávání: %.1f Hz vlevo / %.1f Hz vpravo • rozdíl %.1f Hz • %d min.",left,right,beat,minutes);
             show("Zvuk");
-            boolean ok=neuroAudioEngine.startFiveMinutes(reason->runOnUiThread(()->{
+            boolean ok=neuroAudioEngine.start(left,right,minutes,reason->runOnUiThread(()->{
                 neuroAudioStatus=reason;
                 if("Zvuk".equals(page))show("Zvuk");
             }));
@@ -320,12 +361,45 @@ public class MainActivity extends Activity {
         EditText notes=new EditText(this);notes.setTextColor(WHITE);notes.setHintTextColor(MUTED);notes.setHint("Poznámka: nálada, pozornost, pohodlí, vlastní asociace…");notes.setMinLines(2);notes.setGravity(Gravity.TOP);content.addView(notes,new LinearLayout.LayoutParams(-1,-2));
         action("Uložit subjektivní hodnocení",()->{
             String note=notes.getText().toString().trim();
-            addHistory("HUMAN NeuroAudio / Alpha 10 Hz / subjektivní hodnocení: "+(rating.getProgress()+1)+"/10"+(note.isEmpty()?"":"\nPoznámka: "+note));
+            addHistory("HUMAN NeuroAudio / "+leftFrequency.getText()+" Hz vlevo / "+rightFrequency.getText()+" Hz vpravo / subjektivní hodnocení: "+(rating.getProgress()+1)+"/10"+(note.isEmpty()?"":"\nPoznámka: "+note));
             Toast.makeText(this,"Hodnocení uloženo v lokální historii.",Toast.LENGTH_SHORT).show();
         });
-        panel("Poznámka k interpretaci","Jde o binaurální zvukový experiment, nikoli o prokázanou neurostimulaci. Aplikace neměří EEG, neurony ani podvědomí. Záznam zachycuje pouze tvé vlastní subjektivní hodnocení.");
+        panel("Poznámka k interpretaci","Aplikace negeneruje EEG data a nečte myšlenky ani podvědomí. Záznam zachycuje pouze vlastní subjektivní hodnocení.");
         panel("Bluetooth",bluetoothStatus());
         action("Otevřít nastavení Bluetooth",()->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
+    }
+    private EditText leftFrequency, rightFrequency;
+    private WaveformView waveformView;
+    private EditText frequencyInput(String hint,String value){
+        EditText e=new EditText(this);e.setSingleLine(true);e.setText(value);e.setTextColor(WHITE);e.setHintTextColor(MUTED);
+        e.setHint(hint);e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setSelectAllOnFocus(true);return e;
+    }
+    private double parseFrequency(EditText field,String label){
+        try{return Double.parseDouble(field.getText().toString().trim());}
+        catch(Exception e){Toast.makeText(this,"Zadej platnou frekvenci pro "+label+".",Toast.LENGTH_SHORT).show();return Double.NaN;}
+    }
+    private void updateWaveform(){if(waveformView!=null)waveformView.invalidate();}
+    private final class WaveformView extends android.view.View{
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        WaveformView(){super(MainActivity.this);setBackgroundColor(PANEL);}
+        @Override protected void onDraw(android.graphics.Canvas c){
+            super.onDraw(c);float w=getWidth(),h=getHeight(),mid=h/2f;
+            paint.setColor(0xFF34404D);paint.setStrokeWidth(1f);c.drawLine(0,mid,w,mid,paint);
+            double a=200,b=210;
+            try{a=Double.parseDouble(leftFrequency.getText().toString());b=Double.parseDouble(rightFrequency.getText().toString());}catch(Exception ignored){}
+            paint.setStrokeWidth(dp(2));
+            for(int channel=0;channel<2;channel++){
+                paint.setColor(channel==0?0xFF48B7FF:0xFFFFB45C);
+                android.graphics.Path path=new android.graphics.Path();
+                double freq=channel==0?a:b;
+                for(int x=0;x<(int)w;x++){
+                    float y=mid-(float)(Math.sin(x/w*Math.PI*8*freq/200.0)*h*.32);
+                    if(x==0)path.moveTo(x,y);else path.lineTo(x,y);
+                }
+                c.drawPath(path,paint);
+            }
+        }
     }
     private void historyPage(){
         heading("Historie","Záznamy jsou uloženy pouze v soukromém úložišti aplikace.");
