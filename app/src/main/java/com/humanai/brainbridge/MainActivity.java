@@ -310,6 +310,13 @@ public class MainActivity extends Activity {
         LinearLayout rightBox=new LinearLayout(this);rightBox.setOrientation(1);rightBox.addView(text("PRAVÝ",11,MUTED,true));rightBox.addView(rightFrequency);
         channels.addView(leftBox,new LinearLayout.LayoutParams(0,-2,1));channels.addView(rightBox,new LinearLayout.LayoutParams(0,-2,1));
         content.addView(channels);
+        beatValue=text("Rozdíl kanálů: 10 Hz",13,MUTED,false);content.addView(beatValue);
+        android.text.TextWatcher frequencyWatcher=new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int st,int count,int after){}
+            public void onTextChanged(CharSequence s,int st,int before,int count){updateWaveform();}
+            public void afterTextChanged(android.text.Editable e){}
+        };
+        leftFrequency.addTextChangedListener(frequencyWatcher);rightFrequency.addTextChangedListener(frequencyWatcher);
         waveformView=new WaveformView();
         LinearLayout.LayoutParams waveLp=new LinearLayout.LayoutParams(-1,dp(120));waveLp.topMargin=dp(10);waveLp.bottomMargin=dp(10);content.addView(waveformView,waveLp);
         content.addView(text("Rozdíl kanálů: 10 Hz (při výchozím nastavení)",13,MUTED,false));
@@ -370,6 +377,7 @@ public class MainActivity extends Activity {
     }
     private EditText leftFrequency, rightFrequency;
     private WaveformView waveformView;
+    private TextView beatValue;
     private EditText frequencyInput(String hint,String value){
         EditText e=new EditText(this);e.setSingleLine(true);e.setText(value);e.setTextColor(WHITE);e.setHintTextColor(MUTED);
         e.setHint(hint);e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -379,7 +387,13 @@ public class MainActivity extends Activity {
         try{return Double.parseDouble(field.getText().toString().trim());}
         catch(Exception e){Toast.makeText(this,"Zadej platnou frekvenci pro "+label+".",Toast.LENGTH_SHORT).show();return Double.NaN;}
     }
-    private void updateWaveform(){if(waveformView!=null)waveformView.invalidate();}
+    private void updateWaveform(){
+        if(waveformView!=null)waveformView.invalidate();
+        if(beatValue!=null&&leftFrequency!=null&&rightFrequency!=null){
+            try{double beat=Math.abs(Double.parseDouble(leftFrequency.getText().toString())-Double.parseDouble(rightFrequency.getText().toString()));beatValue.setText(String.format(Locale.US,"Rozdíl kanálů: %.1f Hz",beat));}
+            catch(Exception ignored){beatValue.setText("Rozdíl kanálů: —");}
+        }
+    }
     private final class WaveformView extends android.view.View{
         private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         WaveformView(){super(MainActivity.this);setBackgroundColor(PANEL);}
