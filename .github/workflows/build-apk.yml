@@ -1,7 +1,7 @@
 name: Build HUMAN Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, feature/wifi-pro-lab]
     paths:
       - "app/**"
       - "build.gradle"
