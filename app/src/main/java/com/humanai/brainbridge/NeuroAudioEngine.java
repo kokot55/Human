@@ -14,10 +14,10 @@ public final class NeuroAudioEngine {
     private AudioTrack track;
     private Thread worker;
 
-    public synchronized boolean start(double leftHz, double rightHz, int durationMinutes, Listener listener) {
+    public synchronized boolean start(double leftHz, double rightHz, int durationMinutes, double pulseHz, Listener listener) {
         if (running || leftHz < 80 || leftHz > 1000 || rightHz < 80 || rightHz > 1000
                 || Math.abs(rightHz-leftHz) < 1 || Math.abs(rightHz-leftHz) > 40
-                || durationMinutes < 1 || durationMinutes > 30) return false;
+                || durationMinutes < 1 || durationMinutes > 30 || pulseHz < 0 || pulseHz > 4) return false;
         int min = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
         if (min <= 0) return false;
         int bufferBytes = Math.max(min, 4096);
@@ -33,12 +33,12 @@ public final class NeuroAudioEngine {
         if (output.getState() != AudioTrack.STATE_INITIALIZED) { output.release(); return false; }
         track = output;
         running = true;
-        worker = new Thread(() -> render(output, leftHz, rightHz, durationMinutes, listener), "HUMAN-NeuroAudio");
+        worker = new Thread(() -> render(output, leftHz, rightHz, durationMinutes, pulseHz, listener), "HUMAN-NeuroAudio");
         worker.start();
         return true;
     }
 
-    private void render(AudioTrack output, double leftHz, double rightHz, int durationMinutes, Listener listener) {
+    private void render(AudioTrack output, double leftHz, double rightHz, int durationMinutes, double pulseHz, Listener listener) {
         final int frames = 1024;
         short[] pcm = new short[frames * 2];
         long started = SystemClock.elapsedRealtime();
@@ -56,7 +56,8 @@ public final class NeuroAudioEngine {
                     long remaining = duration - elapsed;
                     double fadeIn = Math.min(1.0, elapsed / 3000.0);
                     double fadeOut = Math.min(1.0, Math.max(0.0, remaining) / 3000.0);
-                    double gain = MAX_GAIN * Math.min(fadeIn, fadeOut);
+                    double pulse = pulseHz <= 0 ? 1.0 : 0.60 + 0.40 * (0.5 + 0.5 * Math.sin(2.0 * Math.PI * pulseHz * elapsed / 1000.0));
+                    double gain = MAX_GAIN * Math.min(fadeIn, fadeOut) * pulse;
                     pcm[i*2] = (short)(Math.sin(phaseL) * gain * Short.MAX_VALUE);
                     pcm[i*2+1] = (short)(Math.sin(phaseR) * gain * Short.MAX_VALUE);
                     phaseL += stepL; phaseR += stepR;
