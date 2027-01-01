@@ -286,14 +286,14 @@ public class MainActivity extends Activity {
         catch(Exception e){return "Stav Bluetooth nedostupný.";}
     }
     private void audioPage(){
-        heading("HUMAN NeuroAudio","Stereo zvukové experimenty • SOLIX Nexus ANC • bez EEG");
-        panel("Jak to funguje","Levý a pravý kanál přehrávají dva samostatné tóny. Rozdíl jejich frekvencí je binaurální rozdíl v Hz. Profily jsou pouze zvukové experimenty; nejde o měření ani prokázanou stimulaci mozku.");
+        heading("HUMAN NeuroAudio 2.0","Zvukové studio • SOLIX Nexus ANC • bez EEG");
+        panel("Zvukové studio","Vyber předvolbu nebo nastav oba kanály ručně. Rozdíl tónů je binaurální beat. Nízké rozdíly 1–4 Hz jsou zde dostupné jako poslechové experimenty, nikoli jako ověřená stimulace neuronů.");
         LinearLayout presets=new LinearLayout(this);
         presets.setOrientation(LinearLayout.VERTICAL);
         presets.setPadding(dp(12),dp(10),dp(12),dp(10));
         presets.setBackgroundColor(PANEL);
         presets.addView(text("Předvolby",16,BLUE,true));
-        String[][] profiles={{"Delta · 4 Hz","200","204"},{"Theta · 6 Hz","200","206"},{"Alpha · 10 Hz","200","210"},{"Beta · 20 Hz","200","220"},{"Gamma · 40 Hz","200","240"}};
+        String[][] profiles={{"Delta · 1 Hz","200","201"},{"Delta · 2 Hz","200","202"},{"Delta · 3 Hz","200","203"},{"Delta · 4 Hz","200","204"},{"Theta · 5 Hz","200","205"},{"Theta · 6 Hz","200","206"},{"Theta · 7 Hz","200","207"},{"Theta · 8 Hz","200","208"},{"Alpha · 10 Hz","200","210"},{"Alpha · 12 Hz","200","212"},{"Beta · 14 Hz","200","214"},{"Beta · 16 Hz","200","216"},{"Beta · 20 Hz","200","220"},{"Gamma · 30 Hz","200","230"},{"Gamma · 40 Hz","200","240"}};
         for(String[] profile:profiles){
             Button b=button(profile[0]);
             presets.addView(b,new LinearLayout.LayoutParams(-1,-2));
