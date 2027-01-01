@@ -4,6 +4,8 @@ on:
     branches: [main, feature/wifi-pro-lab]
     paths:
       - "app/**"
+      - "scripts/**"
+      - "bitrise.yml"
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
