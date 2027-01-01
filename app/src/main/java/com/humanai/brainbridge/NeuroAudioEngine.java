@@ -6,6 +6,7 @@ import android.media.AudioTrack;
 import android.os.SystemClock;
 
 public final class NeuroAudioEngine {
+    // Configurable stereo audio experiment engine; see MainActivity for UI profiles.
     public interface Listener { void onStopped(String reason); }
     private static final int SAMPLE_RATE = 44100;
     private static final double MAX_GAIN = 0.08; // digital amplitude only; not an SPL guarantee
