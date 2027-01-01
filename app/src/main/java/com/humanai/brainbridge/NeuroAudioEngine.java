@@ -49,8 +49,9 @@ public final class NeuroAudioEngine {
         try {
             output.play();
             while (running && SystemClock.elapsedRealtime() - started < duration) {
+                long blockElapsed = SystemClock.elapsedRealtime() - started;
                 for (int i=0;i<frames;i++) {
-                    long elapsed = SystemClock.elapsedRealtime() - started;
+                    long elapsed = blockElapsed + (i * 1000L / SAMPLE_RATE);
                     long remaining = duration - elapsed;
                     double fadeIn = Math.min(1.0, elapsed / 3000.0);
                     double fadeOut = Math.min(1.0, Math.max(0.0, remaining) / 3000.0);
